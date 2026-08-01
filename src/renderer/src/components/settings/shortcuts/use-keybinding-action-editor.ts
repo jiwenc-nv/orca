@@ -1,3 +1,4 @@
+import { isCtrlCmdSwapEnabled } from '../../../lib/install-modifier-remap'
 import { useMemo, useState } from 'react'
 import {
   findKeybindingConflictsForDefinitions,
@@ -174,7 +175,7 @@ export function useKeybindingActionEditor() {
         [actionId]: t(
           'auto.components.settings.shortcutDefinitionCatalog.bindingConflict',
           '{{binding}} conflicts with {{actions}}.',
-          { binding: formatKeybindingList([blockingConflict.binding], platform), actions: labels }
+          { binding: formatKeybindingList([blockingConflict.binding], platform, { swapCtrlCmd: isCtrlCmdSwapEnabled() }), actions: labels }
         )
       }))
       return false

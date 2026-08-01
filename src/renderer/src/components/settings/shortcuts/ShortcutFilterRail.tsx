@@ -1,3 +1,4 @@
+import { isCtrlCmdSwapEnabled } from '../../../lib/install-modifier-remap'
 import React from 'react'
 import { Search, X } from 'lucide-react'
 import { isClipboardTextByteLengthOverLimit } from '../../../../../shared/clipboard/clipboard-text'
@@ -104,7 +105,7 @@ export function matchesShortcutLocalSearch(
     row.item.id,
     row.groupTitle,
     ...row.item.searchKeywords,
-    formatKeybindingList(row.effective, platform)
+    formatKeybindingList(row.effective, platform, { swapCtrlCmd: isCtrlCmdSwapEnabled() })
   ]
   return searchableText.some((value) => value.toLowerCase().includes(query))
 }

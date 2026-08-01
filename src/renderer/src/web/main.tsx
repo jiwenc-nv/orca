@@ -1,3 +1,4 @@
+import { installCtrlCmdSwap } from '../lib/install-modifier-remap'
 import '../assets/renderer.css'
 
 import { Suspense, useMemo, useState } from 'react'
@@ -28,8 +29,11 @@ const disposeOsFileDropGuard = installOsFileDropCancellationGuard()
 import.meta.hot?.dispose(disposeOsFileDropGuard)
 const disposeBodyOverlayAttributes = installBodyOverlayAttributes()
 import.meta.hot?.dispose(disposeBodyOverlayAttributes)
-installAppKeyboardRouter()
 const App = lazy(() => import('../App'))
+
+// Remap before the app router and terminal listeners consume input.
+installCtrlCmdSwap()
+installAppKeyboardRouter()
 
 function WebRoot(): React.JSX.Element {
   const initialPairingInput = useMemo(() => readPairingInputFromLocation(window.location), [])

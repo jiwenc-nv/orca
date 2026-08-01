@@ -1,17 +1,7 @@
 import { isCtrlCmdSwapActive, modifiersNeedSwap } from '../../../shared/modifier-remap'
 import { getShortcutPlatform } from './shortcut-platform'
 
-/**
- * Renderer half of the Ctrl/Cmd remap: rewrites the modifier flags on every key event
- * during the window capture phase, before any consumer sees it.
- *
- * Window capture runs ahead of xterm's own capture listeners on the terminal textarea,
- * so the same mutated event drives both Orca's keybinding matcher and xterm's encoder —
- * a swapped Cmd+C reaches the PTY as a real ^C.
- *
- * Everything downstream — matching, recording, conflict detection — therefore lives in
- * post-swap coordinates. Only the glyph layer inverts back (see formatKeybinding).
- */
+// Window capture remaps input before app shortcuts and xterm; labels invert it for display.
 
 const REMAPPED_EVENTS = ['keydown', 'keyup', 'keypress'] as const
 
@@ -47,13 +37,24 @@ function swapEventModifiers(event: KeyboardEvent): void {
   overrideModifier(event, 'metaKey', modifiers.control)
 }
 
+// Why: two listeners would swap the same event twice — an identity, silently disabling the remap.
+let installedTarget: Window | null = null
+
 export function installCtrlCmdSwap(target: Window = window): () => void {
+  if (installedTarget) {
+    return () => undefined
+  }
+  installedTarget = target
   for (const type of REMAPPED_EVENTS) {
-    target.addEventListener(type, swapEventModifiers as EventListener, { capture: true })
+    target.addEventListener(type, swapEventModifiers, { capture: true })
   }
   return () => {
+    if (installedTarget !== target) {
+      return
+    }
+    installedTarget = null
     for (const type of REMAPPED_EVENTS) {
-      target.removeEventListener(type, swapEventModifiers as EventListener, { capture: true })
+      target.removeEventListener(type, swapEventModifiers, { capture: true })
     }
   }
 }

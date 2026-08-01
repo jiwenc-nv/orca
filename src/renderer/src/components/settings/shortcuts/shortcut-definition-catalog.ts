@@ -1,3 +1,4 @@
+import { isCtrlCmdSwapEnabled } from '../../../lib/install-modifier-remap'
 import {
   findKeybindingConflictsForDefinitions,
   formatKeybindingList
@@ -91,7 +92,9 @@ export function buildShortcutDefinitionCatalog(
           'auto.components.settings.shortcutDefinitionCatalog.bindingConflict',
           '{{binding}} conflicts with {{actions}}.',
           {
-            binding: formatKeybindingList([conflict.binding], options.platform),
+            binding: formatKeybindingList([conflict.binding], options.platform, {
+              swapCtrlCmd: isCtrlCmdSwapEnabled()
+            }),
             actions: labels
           }
         )
