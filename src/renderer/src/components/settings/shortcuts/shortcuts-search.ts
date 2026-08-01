@@ -33,6 +33,23 @@ export const getTerminalShortcutPolicySearchEntry = createLocalizedCatalog(
   })
 )
 
+export const getModifierRemapSearchEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
+  title: translate('settings.modifierRemap.searchTitle', 'Modifier Keys'),
+  description: translate(
+    'settings.modifierRemap.searchDescription',
+    'Swap Ctrl and Command so app shortcuts fire from Ctrl and Command reaches the terminal.'
+  ),
+  keywords: [
+    ...translateSearchKeyword('settings.modifierRemap.keyword.ctrl', 'ctrl'),
+    ...translateSearchKeyword('settings.modifierRemap.keyword.control', 'control'),
+    ...translateSearchKeyword('settings.modifierRemap.keyword.cmd', 'cmd'),
+    ...translateSearchKeyword('settings.modifierRemap.keyword.command', 'command'),
+    ...translateSearchKeyword('settings.modifierRemap.keyword.modifier', 'modifier'),
+    ...translateSearchKeyword('settings.modifierRemap.keyword.remap', 'remap'),
+    ...translateSearchKeyword('settings.modifierRemap.keyword.swap', 'swap')
+  ]
+}))
+
 const getShortcutDefinitionSearchEntries = createLocalizedCatalog(() =>
   KEYBINDING_DEFINITIONS.map(localizeKeybindingDefinition).map((item) => ({
     actionId: item.id,
@@ -71,6 +88,7 @@ export function getShortcutsPaneSearchEntries(options?: {
           (includeWorkspaceBoard || actionId !== 'workspace.openBoard')
       )
       .map(({ searchEntry }) => searchEntry),
-    getTerminalShortcutPolicySearchEntry()
+    getTerminalShortcutPolicySearchEntry(),
+    getModifierRemapSearchEntry()
   ]
 }

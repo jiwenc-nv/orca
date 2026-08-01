@@ -1,3 +1,4 @@
+import { isCtrlCmdSwapEnabled } from '../install-modifier-remap'
 import { Keyboard } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -62,7 +63,8 @@ export function showTerminalShortcutCaptureNotification({
 
   const bindingLabel = formatKeybindingList(
     getEffectiveKeybindingsForAction(actionId, platform, keybindings),
-    platform
+    platform,
+    { swapCtrlCmd: isCtrlCmdSwapEnabled() }
   )
   // Shortcut titles load with the first notice; a once-per-action toast never reloads the app.
   void loadChunkWithRetry(() => import('@/components/settings/shortcuts/keybinding-title-copy'), {

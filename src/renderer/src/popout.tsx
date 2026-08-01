@@ -1,3 +1,4 @@
+import { installCtrlCmdSwap, syncCtrlCmdSwapFromSettings } from './lib/install-modifier-remap'
 // Install the import-free hook before react-dom reads it during evaluation; the observer below wraps a per-commit property and can load later.
 import './diagnostics/react-commits/react-devtools-commit-hook-shim'
 import './diagnostics/react-commits/react-commit-cascade-observer'
@@ -30,6 +31,7 @@ import.meta.hot?.dispose(disposeBodyOverlayAttributes)
 recordRendererCrashBreadcrumb('popout_bootstrap_started', { dev: import.meta.env.DEV })
 installRendererCrashDiagnostics('dashboard-popout')
 setReactCommitCascadeRendererSurface('dashboard-popout')
+installCtrlCmdSwap()
 
 function applyPopoutFonts(settings: GlobalSettings | null): void {
   document.documentElement.style.setProperty(
@@ -51,6 +53,7 @@ if (startupSettings) {
 }
 applyStartupAppTheme(startupSettings)
 applyPopoutFonts(startupSettings)
+syncCtrlCmdSwapFromSettings(startupSettings?.modifierRemap)
 
 const rootElement = document.getElementById('root')
 if (!rootElement) {

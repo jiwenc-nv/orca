@@ -1,3 +1,4 @@
+import { installCtrlCmdSwap } from './lib/install-modifier-remap'
 // Install the import-free hook before react-dom reads it during evaluation; the observer below wraps a per-commit property and can load later.
 import './diagnostics/react-commits/react-devtools-commit-hook-shim'
 import './diagnostics/react-commits/react-commit-cascade-observer'
@@ -43,6 +44,7 @@ installRendererCrashDiagnostics()
 installFocusedHostGestureWake()
 const disposeRelayedWslHostStatuses = installRelayedWslHostStatuses()
 import.meta.hot?.dispose(disposeRelayedWslHostStatuses)
+installCtrlCmdSwap()
 installAppKeyboardRouter()
 installOwnerNoticeSound()
 installAutomationHostDiagnostic()

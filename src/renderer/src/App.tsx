@@ -1,3 +1,4 @@
+import { syncCtrlCmdSwapFromSettings } from './lib/install-modifier-remap'
 import { PluginUpdateReviewHost } from './components/plugins/dialogs/PluginUpdateReviewHost'
 import { useCallback, useEffect, useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
@@ -87,6 +88,11 @@ function PersistedUIWriter(): null {
 }
 
 function App(): React.JSX.Element {
+  const modifierRemap = useAppStoreKey('settings', (settings) => settings?.modifierRemap)
+  useEffect(() => {
+    syncCtrlCmdSwapFromSettings(modifierRemap)
+  }, [modifierRemap])
+
   const layout = useAppChromeLayout()
   const tilingWindowMode = useAppStoreKey(
     'settings',

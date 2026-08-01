@@ -10,6 +10,7 @@ import { ShortcutRowsList } from './ShortcutRowsList'
 import { ShortcutTerminalPolicyControl } from './ShortcutTerminalPolicyControl'
 import { getTerminalShortcutPolicySearchEntry } from './shortcuts-search'
 import { matchesSettingsSearch } from '../search/settings-search'
+import { ModifierRemapControl } from './ModifierRemapControl'
 import { clearRecordingActionForShortcutMutation } from './shortcut-recording-state'
 import { adjustRecordingIndexAfterRemove, removeBindingAt } from './shortcut-binding-list-mutations'
 import { useTranslate } from '@/i18n/use-translate'
@@ -187,6 +188,8 @@ export function ShortcutsPane(): React.JSX.Element {
             />
           </SettingsGroup>
         ) : null}
+
+        <ModifierRemapControl />
 
         <SettingsSubsectionHeader
           title={t('auto.components.settings.ShortcutsPane.9a3a3ca03d', 'Keyboard shortcuts')}

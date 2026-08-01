@@ -2,6 +2,7 @@ import React, { useEffect, useEffectEvent, useRef } from 'react'
 import { formatKeybinding } from '../../../../../shared/keybindings/formatting'
 import { isDoubleTapBinding } from '../../../../../shared/keybindings/normalization'
 import type { KeybindingActionId, KeybindingInput } from '../../../../../shared/keybindings/types'
+import { isCtrlCmdSwapEnabled } from '../../../lib/install-modifier-remap'
 import {
   ModifierDoubleTapDetector,
   modifierFromKeyEvent,
@@ -195,7 +196,10 @@ export function ShortcutRecorderButton({
       ? t('auto.components.settings.ShortcutRecorderButton.152e0bcd64', 'Add shortcut')
       : t('auto.components.settings.ShortcutRecorderButton.5bd56445da', 'Change shortcut')
 
-  const keys = binding === null ? [] : formatKeybinding(binding, platform)
+  const keys =
+    binding === null
+      ? []
+      : formatKeybinding(binding, platform, { swapCtrlCmd: isCtrlCmdSwapEnabled() })
 
   return (
     <Tooltip>
