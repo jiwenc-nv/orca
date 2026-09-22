@@ -25,7 +25,6 @@ import type { RuntimeAgentRowSnapshot } from '../../workspaces/process-listing/r
 import { restatedShownDone } from './restated-shown-done'
 import { restatedSegmentAgentType } from './restated-segment-agent-type'
 import {
-  classifyAgentTitle,
   getLatestAgentCandidate,
   getLatestPtyTitle,
   terminalTitleBlocksExplicitAgentStatus
@@ -99,9 +98,8 @@ export function buildRuntimeMobileAgentStatus(
         )
       : null)
   const ptyTitle = titleCandidate?.title?.trim() || null
-  const ptyTitleClassification = classifyAgentTitle(ptyTitle)
-  const nonAgentTitle = ptyTitle !== null && ptyTitleClassification !== 'agent'
-  if (nonAgentTitle) {
+  const titleBlocksHookStatus = terminalTitleBlocksExplicitAgentStatus(ptyTitle)
+  if (titleBlocksHookStatus) {
     // Shell titles clear stuck spinners unless a live hook still proves agent activity (#1437).
     const hasLiveHookSignal =
       retained?.payload.interactivePrompt != null ||
@@ -192,7 +190,8 @@ export function buildRuntimeMobileAgentStatus(
     return identityOnly(processStartedAt, shownSegment)
   }
   // Prefer OSC 9999 state/prompt/agent so hook-only transitions surface (#7970).
-  const liveRow = retained ?? resolveRuntimeHookLiveAgentRow(hookRow.live, pty, nonAgentTitle)
+  const liveRow =
+    retained ?? resolveRuntimeHookLiveAgentRow(hookRow.live, pty, titleBlocksHookStatus)
   if (liveRow) {
     const liveStatus = normalizeCompatibleAgentStatusEntryForOwner(
       {

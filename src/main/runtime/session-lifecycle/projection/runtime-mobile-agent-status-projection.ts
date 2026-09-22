@@ -255,7 +255,7 @@ export function selectRuntimeHookAgentRowForPane(
 export function resolveRuntimeHookLiveAgentRow(
   live: HookLiveAgentRow | null,
   pty: RuntimePtyWorktreeRecord | null,
-  nonAgentTitle: boolean
+  titleBlocksHookStatus: boolean
 ): HookLiveAgentRow | null {
   if (!live) {
     return null
@@ -278,7 +278,7 @@ export function resolveRuntimeHookLiveAgentRow(
     return live
   }
   // Compare hook evidence against the pane's PTY wall-clock title, never replay delivery order.
-  return !nonAgentTitle &&
+  return !titleBlocksHookStatus &&
     agentStatusAuthorityObservedAt({
       updatedAt: live.updatedAt,
       evidenceObservedAt: live.evidenceObservedAt
