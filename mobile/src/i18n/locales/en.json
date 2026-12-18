@@ -4225,7 +4225,7 @@
       "forkFromResponse": "Fork from this response",
       "moreActions": "More actions",
       "readAloud": "Listen",
-      "stopReading": "Stop reading",
+      "pauseReading": "Pause reading",
       "resumeReading": "Resume reading",
       "speechRemaining": "{{time}} left",
       "speechFailed": "Speech unavailable",

@@ -478,7 +478,8 @@
       "moreActions": "その他の操作",
       "readAloud": "読み上げる",
       "speechFailed": "読み上げできません",
-      "stopReading": "読み上げを停止"
+      "pauseReading": "読み上げを一時停止",
+      "resumeReading": "読み上げを再開"
     },
     "messageActionsSheet": {
       "copyAndStartNewChat": "コピーして新規チャット",

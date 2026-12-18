@@ -17,6 +17,8 @@ export class SpeechProgress {
   private readonly estimates: number[]
   private readonly timings = new Map<number, Timing>()
   private percent = 0
+  private pausedAt?: number
+  private pausedDuration = 0
 
   constructor(
     sentences: string[],
@@ -43,8 +45,22 @@ export class SpeechProgress {
     }
   }
 
+  get paused() {
+    return this.pausedAt !== undefined
+  }
+
+  setPaused(paused: boolean) {
+    if (paused) {
+      this.pausedAt ??= performance.now()
+    } else if (this.pausedAt !== undefined) {
+      this.pausedDuration += performance.now() - this.pausedAt
+      this.pausedAt = undefined
+    }
+  }
+
   startDevice(sentence: number) {
-    const now = () => performance.now() / 1000
+    // Web Audio freezes its own clock on suspend. Device speech uses wall time.
+    const now = () => ((this.pausedAt ?? performance.now()) - this.pausedDuration) / 1000
     if (!this.timings.has(sentence)) {
       this.schedule(sentence, now, now(), this.estimates[sentence])
     }

@@ -494,7 +494,8 @@
       "moreActions": "Другие действия",
       "readAloud": "Прочитать вслух",
       "speechFailed": "Озвучка недоступна",
-      "stopReading": "Остановить чтение"
+      "pauseReading": "Приостановить чтение",
+      "resumeReading": "Продолжить чтение"
     },
     "messageActionsSheet": {
       "copyAndStartNewChat": "Копировать в новый чат",

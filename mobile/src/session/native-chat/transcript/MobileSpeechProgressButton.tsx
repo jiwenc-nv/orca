@@ -1,5 +1,5 @@
-import { Play, Square } from 'lucide-react-native'
-import { useEffect, useState } from 'react'
+import { Pause, Play } from 'lucide-react-native'
+import { useLayoutEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, Text, useWindowDimensions, View } from 'react-native'
 import { COMPOSER_CONTROL_SIZE } from '../../../components/composer-input/composer-input-styles'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
@@ -21,7 +21,7 @@ export function MobileSpeechProgressButton({
   const t = useMobileTranslation()
   const compact = useWindowDimensions().width < 360
   const [position, setPosition] = useState(() => progress.snapshot())
-  useEffect(() => {
+  useLayoutEffect(() => {
     setPosition(progress.snapshot())
     if (state !== 'playing') {
       return
@@ -33,7 +33,7 @@ export function MobileSpeechProgressButton({
   const time = `${estimated ? '~' : ''}${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
   const left = t('chat.message.speechRemaining', '{{time}} left', { time })
   const paused = state === 'paused'
-  const Icon = paused ? Play : Square
+  const Icon = paused ? Play : Pause
   return (
     <Pressable
       style={({ pressed }) => [styles.row, compact && styles.compactRow, pressed && pressedStyle]}
@@ -41,7 +41,7 @@ export function MobileSpeechProgressButton({
       accessibilityLabel={
         paused
           ? t('chat.message.resumeReading', 'Resume reading')
-          : t('chat.message.stopReading', 'Stop reading')
+          : t('chat.message.pauseReading', 'Pause reading')
       }
       accessibilityValue={{ text: `${percent}%, ${left}` }}
       onPress={onPress}
@@ -50,7 +50,7 @@ export function MobileSpeechProgressButton({
         {state === 'loading' ? (
           <ActivityIndicator size={16} color={colors.bgBase} />
         ) : (
-          <Icon size={14} color={colors.bgBase} fill={colors.bgBase} />
+          <Icon size={16} color={colors.bgBase} fill={colors.bgBase} />
         )}
       </View>
       <View style={styles.details}>

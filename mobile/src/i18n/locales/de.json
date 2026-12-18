@@ -478,7 +478,8 @@
       "moreActions": "Weitere Aktionen",
       "readAloud": "Vorlesen",
       "speechFailed": "Sprachausgabe nicht verfügbar",
-      "stopReading": "Vorlesen stoppen"
+      "pauseReading": "Vorlesen pausieren",
+      "resumeReading": "Vorlesen fortsetzen"
     },
     "messageActionsSheet": {
       "copyAndStartNewChat": "Kopieren & neuer Chat",

@@ -18,7 +18,12 @@ import { colors, pressedStyle, radii, spacing, typography } from '../../../theme
 import { themedStyleSheet } from '../../../theme/themed-styles'
 import { useMobileColorScheme } from '../../../theme/use-mobile-color-scheme'
 import type { RpcClient } from '../../../transport/rpc-client'
-import { playChatNarration, type NarrationSettings, type Narrator } from './mobile-chat-narration'
+import {
+  playChatNarration,
+  prepareDeviceVoice,
+  type NarrationSettings,
+  type Narrator
+} from './mobile-chat-narration'
 import { speechSentences, speechPassages, type SpeechPassage } from './mobile-native-chat-speech'
 import { SpeechProgress } from './mobile-speech-progress'
 import { MobileSpeechProgressButton } from './MobileSpeechProgressButton'
@@ -33,7 +38,7 @@ const preferences = z.object({
   rate: z.union([z.literal(1), z.literal(1.15), z.literal(0.9)])
 })
 
-type Bookmark = { id: string; settings: NarrationSettings; sentence: number }
+type Bookmark = { id: string; settings: NarrationSettings; sentence: number; paused: boolean }
 // Tabs unmount the provider. Keep only positions, never message text or audio.
 const bookmarks = new Map<string, Bookmark>()
 type Reading = {
@@ -47,18 +52,6 @@ const SpeechContext = createContext<{
   reading: Reading | null
   toggle: (id: string, text: string, options?: NarrationSettings) => void
 } | null>(null)
-
-function localVoice(speech: SpeechSynthesis): SpeechSynthesisVoice | undefined {
-  const voices = speech.getVoices().filter((voice) => voice.localService)
-  const locale = navigator.language.toLowerCase()
-  const language = locale.split('-')[0]
-  return (
-    voices.find((voice) => voice.lang.toLowerCase() === locale) ??
-    voices.find((voice) => voice.lang.toLowerCase().split('-')[0] === language) ??
-    voices.find((voice) => voice.default) ??
-    voices[0]
-  )
-}
 
 // Own playback above virtualized rows so scrolling a reply offscreen doesn't interrupt it.
 export function MobileNativeChatSpeechProvider({
@@ -87,6 +80,7 @@ export function MobileNativeChatSpeechProvider({
     controller: AbortController
     settings: NarrationSettings
     progress: SpeechProgress
+    togglePause: () => void
   } | null>(null)
   const selection = useRef<NarrationSettings | null>(null)
   useEffect(() => {
@@ -115,7 +109,7 @@ export function MobileNativeChatSpeechProvider({
   usePlaybackWakeLock(reading?.state === 'playing' && !recording)
 
   const start = useCallback(
-    (id: string, text: string, settings: NarrationSettings, first: number) => {
+    ({ id, settings, sentence: first, paused }: Bookmark, text: string) => {
       const { voice, rate } = settings
       const sentences = speechSentences(text)
       if (first >= sentences.length) {
@@ -124,7 +118,6 @@ export function MobileNativeChatSpeechProvider({
       const progress = new SpeechProgress(sentences, rate, first)
       const controller = new AbortController()
       const { signal } = controller
-      active.current = { id, controller, progress, settings }
       const base = { id, rate, progress }
       const finish = (failed: boolean) => {
         if (signal.aborted) {
@@ -133,17 +126,42 @@ export function MobileNativeChatSpeechProvider({
         active.current = null
         setReading(failed ? { ...base, state: 'failed' } : null)
       }
-      const blocked = () => {
+      const pauseAtSentence = () => {
         if (signal.aborted) {
           return
         }
+        progress.setPaused(true)
         controller.abort()
         setReading({ ...base, voice, state: 'paused' })
       }
-      const playing = (narrator?: Narrator) => {
-        if (!signal.aborted) {
-          setReading({ ...base, state: 'playing', voice: narrator })
+      const playback = { id, controller, progress, settings, togglePause: pauseAtSentence }
+      active.current = playback
+      if (paused) {
+        pauseAtSentence()
+        return
+      }
+      const playing = (narrator?: Narrator, audio?: AudioContext) => {
+        if (signal.aborted) {
+          return
         }
+        const update = () =>
+          setReading({
+            ...base,
+            state: progress.paused ? 'paused' : 'playing',
+            voice: narrator
+          })
+        playback.togglePause = () => {
+          progress.setPaused(!progress.paused)
+          update()
+          if (audio) {
+            void (progress.paused ? audio.suspend() : audio.resume()).catch(pauseAtSentence)
+          } else if (progress.paused) {
+            speech?.pause()
+          } else {
+            speech?.resume()
+          }
+        }
+        update()
       }
       const continueOnDevice = (passages: SpeechPassage[]) => {
         let index = 0
@@ -154,14 +172,17 @@ export function MobileNativeChatSpeechProvider({
           finish(false)
           return
         }
-        const device = speech && localVoice(speech)
+        const device = speech && prepareDeviceVoice(speech, signal)
         if (!speech || !device) {
           finish(true)
           return
         }
-        signal.addEventListener('abort', () => speech.cancel(), { once: true })
         const next = () => {
           if (signal.aborted) {
+            return
+          }
+          if (progress.paused) {
+            pauseAtSentence()
             return
           }
           const passage = passages[index++]
@@ -183,7 +204,8 @@ export function MobileNativeChatSpeechProvider({
             }
             next()
           }
-          utterance.onerror = (event) => (event.error === 'not-allowed' ? blocked() : finish(true))
+          utterance.onerror = (event) =>
+            event.error === 'not-allowed' ? pauseAtSentence() : finish(true)
           speech.speak(utterance)
         }
         next()
@@ -195,9 +217,15 @@ export function MobileNativeChatSpeechProvider({
         !/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(text)
       ) {
         const passages = speechPassages(sentences, first, voice === 'Kokoro' ? 200 : 360)
-        void playChatNarration(host, passages, progress, signal, settings, playing, blocked).then(
-          continueOnDevice
-        )
+        void playChatNarration(
+          host,
+          passages,
+          progress,
+          signal,
+          settings,
+          playing,
+          pauseAtSentence
+        ).then(continueOnDevice)
       } else {
         continueOnDevice(speechPassages(sentences, first, 200))
       }
@@ -216,7 +244,7 @@ export function MobileNativeChatSpeechProvider({
       const { id, settings, progress } = previous
       const { sentence, percent } = progress.snapshot()
       if (scope && percent < 100) {
-        bookmarks.set(key, { id, settings, sentence })
+        bookmarks.set(key, { id, settings, sentence, paused: progress.paused })
         if (bookmarks.size > 32) {
           const oldest = bookmarks.keys().next().value
           if (oldest) {
@@ -244,17 +272,20 @@ export function MobileNativeChatSpeechProvider({
       return
     }
     bookmarks.delete(key)
-    start(saved.id, nativeChatMessageCopyText(message), saved.settings, saved.sentence)
+    start(saved, nativeChatMessageCopyText(message))
   }, [key, messages, recording, start, stop])
 
   const toggle = useCallback(
     (id: string, text: string, options?: NarrationSettings) => {
       const same = reading?.id === id ? reading : undefined
       bookmarks.delete(key)
-      stop()
-      if (!options && same && (same.state === 'loading' || same.state === 'playing')) {
+      const current = active.current
+      if (!options && current?.id === id && !current.controller.signal.aborted) {
+        current.togglePause()
         return
       }
+      const sentence = same?.progress.snapshot().sentence ?? 0
+      stop()
       if (options) {
         selection.current = options
         void AsyncStorage.setItem(preferencesKey, JSON.stringify(options)).catch(() => {
@@ -265,7 +296,8 @@ export function MobileNativeChatSpeechProvider({
         (same?.state === 'paused' && same.voice
           ? { voice: same.voice, rate: same.rate }
           : selection.current) ?? { voice: 'Aiden', rate: 1 }
-      start(id, text, settings, same?.state === 'paused' ? same.progress.start : 0)
+      const paused = !!options && same?.state === 'paused'
+      start({ id, settings, sentence, paused }, text)
     },
     [key, reading, start, stop]
   )
@@ -311,7 +343,7 @@ export function MobileNativeChatSpeechControls({ id, text }: { id: string; text:
   return (
     <View style={styles.player}>
       <MobileSpeechProgressButton progress={reading.progress} state={state} onPress={toggle} />
-      {voice && state !== 'paused' ? (
+      {voice ? (
         <>
           <Pressable
             style={({ pressed }) => [styles.option, pressed && pressedStyle]}
@@ -338,9 +370,9 @@ export function MobileNativeChatSpeechControls({ id, text }: { id: string; text:
             <Text style={styles.optionLabel}>{rate}×</Text>
           </Pressable>
         </>
-      ) : state === 'playing' ? (
+      ) : (
         <Text style={styles.optionLabel}>{t('chat.message.deviceVoice', 'Device')}</Text>
-      ) : null}
+      )}
     </View>
   )
 }

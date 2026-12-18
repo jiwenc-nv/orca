@@ -486,7 +486,8 @@
       "moreActions": "Más acciones",
       "readAloud": "Leer en voz alta",
       "speechFailed": "Voz no disponible",
-      "stopReading": "Detener lectura"
+      "pauseReading": "Pausar la lectura",
+      "resumeReading": "Reanudar la lectura"
     },
     "messageActionsSheet": {
       "copyAndStartNewChat": "Copiar y crear un chat",

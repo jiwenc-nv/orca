@@ -478,7 +478,8 @@
       "moreActions": "Diğer işlemler",
       "readAloud": "Sesli oku",
       "speechFailed": "Ses kullanılamıyor",
-      "stopReading": "Okumayı durdur"
+      "pauseReading": "Okumayı duraklat",
+      "resumeReading": "Okumaya devam et"
     },
     "messageActionsSheet": {
       "copyAndStartNewChat": "Kopyala, yeni sohbet aç",

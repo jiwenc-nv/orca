@@ -822,7 +822,8 @@
       "moreActions": "추가 작업",
       "readAloud": "소리 내어 읽기",
       "speechFailed": "음성을 사용할 수 없음",
-      "stopReading": "읽기 중지"
+      "pauseReading": "읽기 일시 정지",
+      "resumeReading": "읽기 재개"
     },
     "messageActionsSheet": {
       "copyAndStartNewChat": "복사하고 새 채팅 시작",

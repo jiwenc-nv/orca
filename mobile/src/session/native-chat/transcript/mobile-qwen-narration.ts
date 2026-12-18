@@ -119,9 +119,20 @@ export async function playQwen(
       }
       index++
       // Request the next passage with two seconds left, even if synthesis runs far ahead.
-      while (index < passages.length && !signal.aborted && until - audio.currentTime > 2) {
+      while (index < passages.length && !signal.aborted) {
+        const delay = until - audio.currentTime - 2
+        if (audio.state === 'suspended') {
+          await new Promise<void>((resolve) => {
+            unblock = resolve
+            audio.addEventListener('statechange', () => resolve(), { once: true, signal })
+          })
+          continue
+        }
+        if (delay <= 0) {
+          break
+        }
         await new Promise<void>((resolve) => {
-          const timer = setTimeout(resolve, (until - audio.currentTime - 2) * 1000)
+          const timer = setTimeout(resolve, delay * 1000)
           unblock = () => {
             clearTimeout(timer)
             resolve()

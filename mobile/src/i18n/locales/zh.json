@@ -478,7 +478,8 @@
       "moreActions": "更多操作",
       "readAloud": "朗读",
       "speechFailed": "无法朗读",
-      "stopReading": "停止朗读"
+      "pauseReading": "暂停朗读",
+      "resumeReading": "继续朗读"
     },
     "messageActionsSheet": {
       "copyAndStartNewChat": "复制并开启新聊天",

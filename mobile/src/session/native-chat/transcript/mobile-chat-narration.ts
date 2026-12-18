@@ -21,6 +21,25 @@ const narration = bindDeferredRpcOperation(
   })
 )
 
+export function prepareDeviceVoice(speech: SpeechSynthesis, signal: AbortSignal) {
+  const cancel = () => {
+    speech.cancel()
+    if (speech.paused) {
+      speech.resume()
+    }
+  }
+  signal.addEventListener('abort', cancel, { once: true })
+  const voices = speech.getVoices().filter((voice) => voice.localService)
+  const locale = navigator.language.toLowerCase()
+  const language = locale.split('-')[0]
+  return (
+    voices.find((voice) => voice.lang.toLowerCase() === locale) ??
+    voices.find((voice) => voice.lang.toLowerCase().split('-')[0] === language) ??
+    voices.find((voice) => voice.default) ??
+    voices[0]
+  )
+}
+
 async function loadPassage(
   client: RpcClient,
   context: AudioContext,
@@ -46,7 +65,7 @@ export async function playChatNarration(
   progress: SpeechProgress,
   signal: AbortSignal,
   { voice, rate }: NarrationSettings,
-  onStart: (voice: Narrator) => void,
+  onStart: (voice: Narrator, audio: AudioContext) => void,
   onBlocked: () => void
 ): Promise<SpeechPassage[]> {
   let index = 0
@@ -86,7 +105,7 @@ export async function playChatNarration(
     }
     if (voice !== 'Kokoro') {
       const played = await playQwen(client, audio, passages, progress, voice, rate, signal, () =>
-        onStart(voice)
+        onStart(voice, audio)
       )
       remaining = passages.slice(played).flatMap((passage) => splitForSpeech(passage, 200))
       if (signal.aborted || !remaining.length) {
@@ -115,9 +134,9 @@ export async function playChatNarration(
         progress.seal(passage.sentence)
       }
       if (index === 0) {
-        onStart('Kokoro')
+        onStart('Kokoro', audio)
       }
-      // Bound prefetch to one passage. A stop never queues the rest of the reply.
+      // Bound prefetch to one passage while playback is paused.
       const next = remaining[index + 1]
       if (next) {
         pending = load(next.text)
