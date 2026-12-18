@@ -1,6 +1,9 @@
+import type { ModifierRemap } from '../modifier-remap'
 import type { KeybindingOverrides, TerminalShortcutPolicy } from './types'
 
 export type KeybindingGlobalSettings = {
+  /** macOS-only exchange of Ctrl and Cmd at the input boundary. */
+  modifierRemap: ModifierRemap
   editorKeybindings?: 'default' | 'vim'
   /** Orca-first keeps app shortcuts from TUIs; terminal-first is opt-in to let shell/TUI bindings win. */
   terminalShortcutPolicy?: TerminalShortcutPolicy

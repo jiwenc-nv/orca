@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatKeybinding, formatKeybindingList } from './keybindings'
+import { formatKeybinding, formatKeybindingList } from './keybindings/formatting'
 
 describe('formatKeybinding with the Ctrl/Cmd remap', () => {
   it('shows the physical key, inverting the glyphs bindings are stored against', () => {
@@ -17,7 +17,7 @@ describe('formatKeybinding with the Ctrl/Cmd remap', () => {
 
   it('ignores the remap off darwin, where the swap never applies', () => {
     expect(formatKeybinding('Mod+P', 'linux', { swapCtrlCmd: true })).toEqual(['Ctrl', 'P'])
-    expect(formatKeybinding('Cmd+P', 'win32', { swapCtrlCmd: true })).toEqual(['Cmd', 'P'])
+    expect(formatKeybinding('Cmd+P', 'win32', { swapCtrlCmd: true })).toEqual(['Win', 'P'])
   })
 
   it('does not disturb Alt and Shift', () => {

@@ -1,3 +1,4 @@
+import { applyCtrlCmdSwapToInput, isCtrlCmdSwapActive } from '../../shared/modifier-remap'
 import { randomUUID } from 'node:crypto'
 import { release } from 'node:os'
 import { mainI18n } from '../i18n/main-i18n'
@@ -252,7 +253,11 @@ export function openAppWindow(options: OpenAppWindowOptions): BrowserWindow {
 
   if (options.routeMacAppPaste) {
     // Registered before zoom so a zoom chord bound to Cmd+V still pastes.
-    window.webContents.on('before-input-event', (event, input) => {
+    window.webContents.on('before-input-event', (event, rawInput) => {
+      const input = applyCtrlCmdSwapToInput(
+        rawInput,
+        isCtrlCmdSwapActive(nativeSettings?.getSettings().modifierRemap, process.platform)
+      )
       if (isMacAppPasteInput(input)) {
         event.preventDefault()
         sendAppMenuPasteRequest(window.webContents)
@@ -261,7 +266,7 @@ export function openAppWindow(options: OpenAppWindowOptions): BrowserWindow {
   }
   let disposeInputRouting: (() => void) | null = null
   if (companion) {
-    installCompanionWindowZoom(window, options.getKeybindings)
+    installCompanionWindowZoom(window, options.getKeybindings, nativeSettings)
   } else {
     disposeInputRouting = installSecondaryFullWindowInputRouting(window, {
       nativeSettings,

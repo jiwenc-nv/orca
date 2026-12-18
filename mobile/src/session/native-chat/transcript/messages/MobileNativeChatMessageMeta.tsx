@@ -42,16 +42,14 @@ export function MobileNativeChatMessageMeta({
       />
     )
   }
+  const copyText = nativeChatMessageCopyText(message)
   return (
     <View>
-    <View style={styles.metaActions}>
-      <MobileNativeChatResponseActions
-        message={message}
-        copyText={nativeChatMessageCopyText(message)}
-      />
-    </View>
-      {message.role === 'assistant' && nativeChatMessageCopyText(message).length > 0 ? (
-        <MobileNativeChatSpeechControls id={message.id} text={nativeChatMessageCopyText(message)} />
+      <View style={styles.metaActions}>
+        <MobileNativeChatResponseActions message={message} copyText={copyText} />
+      </View>
+      {message.role === 'assistant' && copyText.length > 0 ? (
+        <MobileNativeChatSpeechControls id={message.id} text={copyText} />
       ) : null}
     </View>
   )

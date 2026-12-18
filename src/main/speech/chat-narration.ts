@@ -1,5 +1,5 @@
 import { runProcess } from '@orca/process-host'
-import { existsSync } from 'node:fs'
+import { access } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
@@ -9,7 +9,15 @@ let activeRenders = 0
 export async function narrateChatPassage(text: string, signal?: AbortSignal) {
   const cwd = join(homedir(), '.local', 'share', 'orca', 'chat-speech')
   const program = join(cwd, '.venv', 'bin', 'python')
-  if (process.platform !== 'linux' || !existsSync(program) || activeRenders >= 2) {
+  if (process.platform !== 'linux') {
+    return null
+  }
+  try {
+    await access(program)
+  } catch {
+    return null
+  }
+  if (activeRenders >= 2) {
     return null
   }
   activeRenders++

@@ -1,5 +1,5 @@
 import { isCtrlCmdSwapActive, modifiersNeedSwap } from '../../../shared/modifier-remap'
-import { getShortcutPlatform } from './shortcut-platform'
+import { getShortcutPlatform } from './keyboard/shortcut-platform'
 
 // Window capture remaps input before app shortcuts and xterm; labels invert it for display.
 
@@ -7,7 +7,6 @@ const REMAPPED_EVENTS = ['keydown', 'keyup', 'keypress'] as const
 
 let enabled = false
 
-/** Toggled from settings; the listener installs once at bootstrap, before settings load. */
 export function setCtrlCmdSwapEnabled(value: boolean): void {
   enabled = value
 }

@@ -1,3 +1,5 @@
+import { applyCtrlCmdSwapToInput, isCtrlCmdSwapActive } from '../../shared/modifier-remap'
+import type { NativeSettingsProjection } from '../core-desktop/native-settings-projection'
 import type { BrowserWindow } from 'electron'
 import {
   stepUIZoomLevel,
@@ -27,9 +29,14 @@ export function zoomCompanionWindow(window: BrowserWindow, direction: UIZoomDire
 /** Popout and Space windows have no renderer shortcut routing, so zoom chords are handled here. */
 export function installCompanionWindowZoom(
   window: BrowserWindow,
-  getKeybindings?: () => KeybindingOverrides | undefined
+  getKeybindings?: () => KeybindingOverrides | undefined,
+  nativeSettings?: NativeSettingsProjection | null
 ): void {
-  window.webContents.on('before-input-event', (event, input) => {
+  window.webContents.on('before-input-event', (event, rawInput) => {
+    const input = applyCtrlCmdSwapToInput(
+      rawInput,
+      isCtrlCmdSwapActive(nativeSettings?.getSettings().modifierRemap, process.platform)
+    )
     // An earlier listener (the popout's Cmd+V paste) already took this input.
     if (event.defaultPrevented || input.type !== 'keyDown') {
       return

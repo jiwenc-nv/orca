@@ -3,10 +3,10 @@ import type { SpeechProgress } from './mobile-speech-progress'
 import { splitForSpeech, type SpeechPassage } from './mobile-native-chat-speech'
 import { playQwen, type QwenVoice } from './mobile-qwen-narration'
 
-import { decodeBase64Bytes } from '../../../transport/base64-byte-codec'
-import type { RpcClient } from '../../../transport/rpc-client'
-import { bindDeferredRpcOperation, defineRpcOperation } from '../../../transport/rpc-operation'
-import { rpcResultVariant } from '../../../transport/rpc-operation-result-reader'
+import { decodeBase64Bytes } from '../../../transport/encryption/base64-byte-codec'
+import type { RpcClient } from '../../../transport/rpc/rpc-client-contract'
+import { bindDeferredRpcOperation, defineRpcOperation } from '../../../transport/rpc/rpc-operation'
+import { rpcResultVariant } from '../../../transport/rpc/rpc-operation-result-reader'
 
 export type Narrator = QwenVoice | 'Kokoro'
 export type NarrationSettings = { voice: Narrator; rate: number }

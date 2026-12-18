@@ -96,6 +96,7 @@ function PopoutSettingsSync(): null {
   }, [])
 
   useEffect(() => {
+    syncCtrlCmdSwapFromSettings(settings?.modifierRemap)
     applyPopoutFonts(settings)
   }, [settings])
 

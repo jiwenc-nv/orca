@@ -175,7 +175,12 @@ export function useKeybindingActionEditor() {
         [actionId]: t(
           'auto.components.settings.shortcutDefinitionCatalog.bindingConflict',
           '{{binding}} conflicts with {{actions}}.',
-          { binding: formatKeybindingList([blockingConflict.binding], platform, { swapCtrlCmd: isCtrlCmdSwapEnabled() }), actions: labels }
+          {
+            binding: formatKeybindingList([blockingConflict.binding], platform, {
+              swapCtrlCmd: isCtrlCmdSwapEnabled()
+            }),
+            actions: labels
+          }
         )
       }))
       return false

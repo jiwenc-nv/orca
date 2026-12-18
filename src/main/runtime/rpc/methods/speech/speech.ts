@@ -23,6 +23,7 @@ export const SPEECH_METHODS = [
   defineStreamingMethod({
     name: 'speech.narrateStream',
     permission: 'workspace',
+    share: 'not-shared',
     params: StreamNarration,
     handler: async (params, { runtime, signal, connectionId, requestId }, emit) => {
       if (signal?.aborted) {
@@ -48,6 +49,7 @@ export const SPEECH_METHODS = [
   defineMethod({
     name: 'speech.cancelNarration',
     permission: 'workspace',
+    share: 'not-shared',
     params: CancelNarration,
     handler: async ({ requestId }, { runtime, connectionId }) => {
       runtime.cleanupSubscription(narrationKey(connectionId, requestId))
@@ -57,6 +59,7 @@ export const SPEECH_METHODS = [
   defineMethod({
     name: 'speech.narrate',
     permission: 'workspace',
+    share: 'not-shared',
     params: ChatNarration,
     handler: ({ text }, { signal }) => narrateChatPassage(text, signal)
   }),

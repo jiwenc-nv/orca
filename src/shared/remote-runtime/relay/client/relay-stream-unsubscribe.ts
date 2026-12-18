@@ -35,6 +35,9 @@ export function buildStreamUnsubscribe(
   if (!params || typeof params !== 'object') {
     return null
   }
+  if (method === 'speech.narrateStream' && requestId) {
+    return { method: 'speech.cancelNarration', params: { requestId } }
+  }
   if (method === 'session.tabs.subscribe') {
     const worktree = (params as { worktree?: unknown }).worktree
     return typeof worktree === 'string'

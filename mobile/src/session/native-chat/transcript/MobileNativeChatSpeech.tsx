@@ -14,10 +14,10 @@ import {
 import { Pressable, Text, View } from 'react-native'
 import { Volume2 } from 'lucide-react-native'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
-import { colors, pressedStyle, radii, spacing, typography } from '../../../theme/mobile-theme'
-import { themedStyleSheet } from '../../../theme/themed-styles'
-import { useMobileColorScheme } from '../../../theme/use-mobile-color-scheme'
-import type { RpcClient } from '../../../transport/rpc-client'
+import { pressedStyle, radii, spacing, typography } from '../../../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../../../theme/themed-styles'
+import { useMobileColors } from '../../../theme/use-mobile-color-scheme'
+import type { RpcClient } from '../../../transport/rpc/rpc-client-contract'
 import {
   playChatNarration,
   prepareDeviceVoice,
@@ -29,7 +29,7 @@ import { SpeechProgress } from './mobile-speech-progress'
 import { MobileSpeechProgressButton } from './MobileSpeechProgressButton'
 import { usePlaybackWakeLock } from '../../../platform/use-playback-wake-lock'
 import type { NativeChatMessage } from '../../../../../src/shared/native-chat/native-chat-types'
-import { nativeChatMessageCopyText } from '../../../../../src/shared/native-chat/transcript/native-chat-message-copy-text'
+import { nativeChatMessageCopyText } from '../../../../../src/shared/native-chat/transcript/messages/native-chat-message-copy-text'
 
 const nextVoice = { Aiden: 'Ryan', Ryan: 'Kokoro', Kokoro: 'Aiden' } as const
 const preferencesKey = 'chat.readAloud.v1'
@@ -53,22 +53,29 @@ const SpeechContext = createContext<{
   toggle: (id: string, text: string, options?: NarrationSettings) => void
 } | null>(null)
 
-// Own playback above virtualized rows so scrolling a reply offscreen doesn't interrupt it.
-export function MobileNativeChatSpeechProvider({
-  client,
-  messages,
-  scope,
-  sessionId,
-  recording,
-  children
-}: {
+type SpeechProviderProps = {
   client?: RpcClient
   messages: NativeChatMessage[]
   scope: string
   sessionId: string | null
   recording: boolean
   children: ReactNode
-}): React.JSX.Element {
+}
+
+// Own playback above virtualized rows so scrolling a reply offscreen doesn't interrupt it.
+export function MobileNativeChatSpeechProvider(props: SpeechProviderProps): React.JSX.Element {
+  const key = JSON.stringify([props.scope, props.sessionId])
+  return <MobileNativeChatSpeechSession key={key} {...props} />
+}
+
+function MobileNativeChatSpeechSession({
+  client,
+  messages,
+  scope,
+  sessionId,
+  recording,
+  children
+}: SpeechProviderProps): React.JSX.Element {
   const speech =
     typeof window !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined'
       ? window.speechSynthesis
@@ -103,7 +110,6 @@ export function MobileNativeChatSpeechProvider({
   const stop = useCallback(() => {
     active.current?.controller.abort()
     active.current = null
-    setReading(null)
   }, [])
 
   usePlaybackWakeLock(reading?.state === 'playing' && !recording)
@@ -118,6 +124,7 @@ export function MobileNativeChatSpeechProvider({
       const progress = new SpeechProgress(sentences, rate, first)
       const controller = new AbortController()
       const { signal } = controller
+      signal.addEventListener('abort', () => setReading(null), { once: true })
       const base = { id, rate, progress }
       const finish = (failed: boolean) => {
         if (signal.aborted) {
@@ -234,7 +241,6 @@ export function MobileNativeChatSpeechProvider({
   )
 
   useLayoutEffect(() => {
-    setReading(null)
     speech?.getVoices()
     return () => {
       const previous = active.current
@@ -311,7 +317,8 @@ export function MobileNativeChatSpeechProvider({
 
 export function MobileNativeChatSpeechControls({ id, text }: { id: string; text: string }) {
   const speech = useContext(SpeechContext)
-  useMobileColorScheme()
+  const colors = useMobileColors()
+  const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   if (!speech) {
     return null
@@ -377,7 +384,7 @@ export function MobileNativeChatSpeechControls({ id, text }: { id: string; text:
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   listen: {
     marginStart: 'auto',
     flexDirection: 'row',

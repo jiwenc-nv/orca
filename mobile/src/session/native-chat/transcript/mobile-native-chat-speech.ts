@@ -1,22 +1,21 @@
+import { plainText } from '../../../components/markdown/parsing/mobile-markdown-plain-text'
 import type { Nodes } from 'mdast'
-import { parseMobileMarkdownTree, plainText } from '../../../components/mobile-markdown-tree'
+import { parseMobileMarkdownTree } from '../../../components/markdown/parsing/mobile-markdown-tree'
 
 function spokenText(node: Nodes): string {
-  switch (node.type) {
-    case 'root':
-    case 'list':
-    case 'listItem':
-    case 'blockquote':
-    case 'table':
-    case 'details':
-      return node.children.map(spokenText).join('\n')
-    case 'tableRow':
-      return node.children.map(spokenText).join(', ')
-    case 'break':
-      return ' '
-    default:
-      return 'children' in node ? node.children.map(spokenText).join('') : plainText(node)
+  if (node.type === 'break') {
+    return ' '
   }
+  if (!('children' in node)) {
+    return plainText(node)
+  }
+  const separator =
+    node.type === 'tableRow'
+      ? ', '
+      : ['root', 'list', 'listItem', 'blockquote', 'table', 'details'].includes(node.type)
+        ? '\n'
+        : ''
+  return node.children.map(spokenText).join(separator)
 }
 
 const segmenter =

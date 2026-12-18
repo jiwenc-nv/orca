@@ -1,8 +1,8 @@
 import { z } from 'zod'
 import type { SpeechPassage } from './mobile-native-chat-speech'
 import type { SpeechProgress } from './mobile-speech-progress'
-import { decodeCanonicalBase64Bytes } from '../../../transport/base64-byte-codec'
-import type { RpcClient } from '../../../transport/rpc-client'
+import { decodeCanonicalBase64Bytes } from '../../../transport/encryption/base64-byte-codec'
+import type { RpcClient } from '../../../transport/rpc/rpc-client-contract'
 
 export type QwenVoice = 'Aiden' | 'Ryan'
 const frame = z.object({ type: z.literal('audio'), pcm: z.string().min(4).max(96_000) })

@@ -1,11 +1,4 @@
-/**
- * iTerm-style global Ctrl/Cmd remap.
- *
- * The swap is applied once, to the key event itself, at each boundary where input
- * enters Orca (main's before-input-event, and each renderer's window capture phase).
- * Everything downstream — the keybinding matcher, xterm's encoder, Monaco — reads the
- * already-swapped flags and needs no knowledge of this setting.
- */
+// Swap at input boundaries so shortcut consumers all see the same modifiers.
 
 export type ModifierRemap = 'none' | 'swap-ctrl-cmd'
 

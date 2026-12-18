@@ -1,5 +1,5 @@
 import { spawnProcess } from '@orca/process-host'
-import { existsSync } from 'node:fs'
+import { access } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
@@ -51,7 +51,15 @@ export async function streamQwenNarration(
   signal: AbortSignal,
   emit: (pcm: string) => void
 ): Promise<void> {
-  if (process.platform !== 'linux' || requests >= 3 || !existsSync(program)) {
+  if (process.platform !== 'linux') {
+    return
+  }
+  try {
+    await access(program)
+  } catch {
+    return
+  }
+  if (requests >= 3) {
     return
   }
   requests++

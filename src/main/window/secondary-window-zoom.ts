@@ -1,3 +1,4 @@
+import { applyCtrlCmdSwapToInput, isCtrlCmdSwapActive } from '../../shared/modifier-remap'
 import type { BrowserWindow, Event as ElectronEvent, Input } from 'electron'
 import { clampUIZoomLevel } from '../../shared/app-lifecycle/windows/ui-zoom-level'
 import { normalizeTerminalShortcutPolicy } from '../../shared/keybindings/effective'
@@ -96,7 +97,11 @@ export function installSecondaryFullWindowInputRouting(
 
   // Sandboxed iframes (chat visuals, HTML previews, notebook outputs) isolate keydowns from the outer window;
   // attach before-input-event only while one holds focus so normal typing runs with zero main listeners.
-  const onSandboxedFrameBeforeInput = (event: ElectronEvent, input: Input): void => {
+  const onSandboxedFrameBeforeInput = (event: ElectronEvent, rawInput: Input): void => {
+    const input = applyCtrlCmdSwapToInput(
+      rawInput,
+      isCtrlCmdSwapActive(nativeSettings?.getSettings().modifierRemap, process.platform)
+    )
     if (event.defaultPrevented) {
       sandboxedFrameDoubleTapDetector.reset()
       return

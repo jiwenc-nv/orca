@@ -55,13 +55,15 @@ export function formatShortcutLabel(
   swapCtrlCmd: boolean = isCtrlCmdSwapEnabled()
 ): string {
   const platform = getShortcutPlatform()
-  return localizeUnassignedDisplay(memoizeShortcut('label', actionId, platform, overrides, swapCtrlCmd, () =>
-    formatKeybindingList(
-      getEffectiveKeybindingsForAction(actionId, platform, overrides),
-      platform,
-      { swapCtrlCmd }
+  return localizeUnassignedDisplay(
+    memoizeShortcut('label', actionId, platform, overrides, swapCtrlCmd, () =>
+      formatKeybindingList(
+        getEffectiveKeybindingsForAction(actionId, platform, overrides),
+        platform,
+        { swapCtrlCmd }
+      )
     )
-  ))
+  )
 }
 
 export function formatPrimaryShortcutLabel(
@@ -70,10 +72,12 @@ export function formatPrimaryShortcutLabel(
   swapCtrlCmd: boolean = isCtrlCmdSwapEnabled()
 ): string {
   const platform = getShortcutPlatform()
-  return localizeUnassignedDisplay(memoizeShortcut('primary', actionId, platform, overrides, swapCtrlCmd, () => {
-    const [binding] = getEffectiveKeybindingsForAction(actionId, platform, overrides)
-    return binding ? formatKeybindingList([binding], platform, { swapCtrlCmd }) : 'Unassigned'
-  }))
+  return localizeUnassignedDisplay(
+    memoizeShortcut('primary', actionId, platform, overrides, swapCtrlCmd, () => {
+      const [binding] = getEffectiveKeybindingsForAction(actionId, platform, overrides)
+      return binding ? formatKeybindingList([binding], platform, { swapCtrlCmd }) : 'Unassigned'
+    })
+  )
 }
 
 export function useShortcutLabel(actionId: KeybindingActionId): string {

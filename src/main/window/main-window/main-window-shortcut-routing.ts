@@ -1,5 +1,5 @@
 import { app } from 'electron'
-import { applyCtrlCmdSwapToInput, isCtrlCmdSwapActive } from '../../shared/modifier-remap'
+import { applyCtrlCmdSwapToInput, isCtrlCmdSwapActive } from '../../../shared/modifier-remap'
 import type { BrowserWindow } from 'electron'
 import {
   ModifierDoubleTapDetector,
@@ -99,7 +99,7 @@ export function installMainWindowShortcutRouting(args: {
 
     const input = applyCtrlCmdSwapToInput(
       rawInput,
-      isCtrlCmdSwapActive(store?.getSettings().modifierRemap, process.platform)
+      isCtrlCmdSwapActive(nativeSettings?.getSettings().modifierRemap, process.platform)
     )
 
     if (input.type === 'keyDown' && !app.isPackaged && input.code === 'F12') {
