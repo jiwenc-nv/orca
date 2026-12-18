@@ -4226,6 +4226,8 @@
       "moreActions": "More actions",
       "readAloud": "Read aloud",
       "stopReading": "Stop reading",
+      "resumeReading": "Resume reading",
+      "speechRemaining": "{{time}} left",
       "speechFailed": "Speech unavailable",
       "changeVoice": "Change voice",
       "changeSpeed": "Change playback speed",

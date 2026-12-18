@@ -11,8 +11,8 @@ import {
   useState,
   type ReactNode
 } from 'react'
-import { ActivityIndicator, Text } from 'react-native'
-import { Square, Volume2 } from 'lucide-react-native'
+import { Text } from 'react-native'
+import { Volume2 } from 'lucide-react-native'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
 import { MobileMessageActionButton } from '../../../components/MobileMessageActionButton'
 import { colors, typography } from '../../../theme/mobile-theme'
@@ -20,7 +20,12 @@ import { themedStyleSheet } from '../../../theme/themed-styles'
 import { useMobileColorScheme } from '../../../theme/use-mobile-color-scheme'
 import type { RpcClient } from '../../../transport/rpc-client'
 import { playChatNarration, type NarrationSettings, type Narrator } from './mobile-chat-narration'
-import { chatSpeechChunks } from './mobile-native-chat-speech'
+import { speechSentences, speechPassages, type SpeechPassage } from './mobile-native-chat-speech'
+import { SpeechProgress } from './mobile-speech-progress'
+import { MobileSpeechProgressButton } from './MobileSpeechProgressButton'
+import { usePlaybackWakeLock } from '../../../platform/use-playback-wake-lock'
+import type { NativeChatMessage } from '../../../../../src/shared/native-chat/native-chat-types'
+import { nativeChatMessageCopyText } from '../../../../../src/shared/native-chat/transcript/native-chat-message-copy-text'
 
 const nextVoice = { Aiden: 'Ryan', Ryan: 'Kokoro', Kokoro: 'Aiden' } as const
 const preferencesKey = 'chat.readAloud.v1'
@@ -29,9 +34,13 @@ const preferences = z.object({
   rate: z.union([z.literal(1), z.literal(1.15), z.literal(0.9)])
 })
 
+type Bookmark = { id: string; settings: NarrationSettings; sentence: number }
+// Tabs unmount the provider. Keep only positions, never message text or audio.
+const bookmarks = new Map<string, Bookmark>()
 type Reading = {
   id: string
-  state: 'loading' | 'playing' | 'failed'
+  state: 'loading' | 'playing' | 'paused' | 'failed'
+  progress: SpeechProgress
   voice?: Narrator
   rate: number
 }
@@ -55,12 +64,14 @@ function localVoice(speech: SpeechSynthesis): SpeechSynthesisVoice | undefined {
 // Own playback above virtualized rows so scrolling a reply offscreen doesn't interrupt it.
 export function MobileNativeChatSpeechProvider({
   client,
+  messages,
   scope,
   sessionId,
   recording,
   children
 }: {
   client?: RpcClient
+  messages: NativeChatMessage[]
   scope: string
   sessionId: string | null
   recording: boolean
@@ -72,7 +83,12 @@ export function MobileNativeChatSpeechProvider({
       : undefined
   const [reading, setReading] = useState<Reading | null>(null)
   const host = typeof AudioContext !== 'undefined' ? client : undefined
-  const active = useRef<AbortController | null>(null)
+  const active = useRef<{
+    id: string
+    controller: AbortController
+    settings: NarrationSettings
+    progress: SpeechProgress
+  } | null>(null)
   const selection = useRef<NarrationSettings | null>(null)
   useEffect(() => {
     void AsyncStorage.getItem(preferencesKey)
@@ -90,47 +106,47 @@ export function MobileNativeChatSpeechProvider({
       })
   }, [])
 
+  const key = JSON.stringify([scope, sessionId])
   const stop = useCallback(() => {
-    active.current?.abort()
+    active.current?.controller.abort()
     active.current = null
+    setReading(null)
   }, [])
 
-  useLayoutEffect(() => {
-    setReading(null)
-    speech?.getVoices()
-    return stop
-  }, [scope, sessionId, recording, speech, stop])
+  usePlaybackWakeLock(reading?.state === 'playing' && !recording)
 
-  const toggle = useCallback(
-    (id: string, text: string, options?: NarrationSettings) => {
-      stop()
-      if (!options && reading?.id === id && reading.state !== 'failed') {
-        setReading(null)
+  const start = useCallback(
+    (id: string, text: string, settings: NarrationSettings, first: number) => {
+      const { voice, rate } = settings
+      const sentences = speechSentences(text)
+      if (first >= sentences.length) {
         return
       }
-      if (options) {
-        selection.current = options
-        void AsyncStorage.setItem(preferencesKey, JSON.stringify(options)).catch(() => {
-          /* Keep the selection in memory. */
-        })
-      }
-      const { voice, rate } = selection.current ?? { voice: 'Aiden', rate: 1 }
+      const progress = new SpeechProgress(sentences, rate, first)
       const controller = new AbortController()
       const { signal } = controller
-      active.current = controller
+      active.current = { id, controller, progress, settings }
+      const base = { id, rate, progress }
       const finish = (failed: boolean) => {
         if (signal.aborted) {
           return
         }
         active.current = null
-        setReading(failed ? { id, state: 'failed', rate } : null)
+        setReading(failed ? { ...base, state: 'failed' } : null)
+      }
+      const blocked = () => {
+        if (signal.aborted) {
+          return
+        }
+        controller.abort()
+        setReading({ ...base, voice, state: 'paused' })
       }
       const playing = (narrator?: Narrator) => {
         if (!signal.aborted) {
-          setReading({ id, state: 'playing', voice: narrator, rate })
+          setReading({ ...base, state: 'playing', voice: narrator })
         }
       }
-      const continueOnDevice = (passages: string[]) => {
+      const continueOnDevice = (passages: SpeechPassage[]) => {
         let index = 0
         if (signal.aborted) {
           return
@@ -139,47 +155,120 @@ export function MobileNativeChatSpeechProvider({
           finish(false)
           return
         }
-        const voice = speech && localVoice(speech)
-        if (!speech || !voice) {
+        const device = speech && localVoice(speech)
+        if (!speech || !device) {
           finish(true)
           return
         }
         signal.addEventListener('abort', () => speech.cancel(), { once: true })
-        playing()
         const next = () => {
           if (signal.aborted) {
             return
           }
-          const chunk = passages[index++]
-          if (!chunk) {
+          const passage = passages[index++]
+          if (!passage) {
             finish(false)
             return
           }
-          const utterance = new SpeechSynthesisUtterance(chunk)
+          const utterance = new SpeechSynthesisUtterance(passage.text)
           utterance.rate = rate
-          utterance.voice = voice
-          utterance.lang = voice.lang
-          utterance.onend = next
-          utterance.onerror = () => finish(true)
+          utterance.voice = device
+          utterance.lang = device.lang
+          utterance.onstart = () => {
+            progress.startDevice(passage.sentence)
+            playing()
+          }
+          utterance.onend = () => {
+            if (passage.last) {
+              progress.finishDevice(passage.sentence)
+            }
+            next()
+          }
+          utterance.onerror = (event) => (event.error === 'not-allowed' ? blocked() : finish(true))
           speech.speak(utterance)
         }
         next()
       }
+      setReading({ ...base, state: 'loading', voice })
       if (
         host &&
         /[a-z]/i.test(text) &&
         !/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(text)
       ) {
-        setReading({ id, state: 'loading', voice, rate })
-        const passages = [...chatSpeechChunks(text, voice === 'Kokoro' ? 200 : 360)]
-        void playChatNarration(host, passages, signal, { voice, rate }, playing).then(
+        const passages = speechPassages(sentences, first, voice === 'Kokoro' ? 200 : 360)
+        void playChatNarration(host, passages, progress, signal, settings, playing, blocked).then(
           continueOnDevice
         )
       } else {
-        continueOnDevice([...chatSpeechChunks(text)])
+        continueOnDevice(speechPassages(sentences, first, 200))
       }
     },
-    [reading, speech, host, stop]
+    [speech, host]
+  )
+
+  useLayoutEffect(() => {
+    setReading(null)
+    speech?.getVoices()
+    return () => {
+      const previous = active.current
+      if (!previous) {
+        return
+      }
+      const { id, settings, progress } = previous
+      const { sentence, percent } = progress.snapshot()
+      if (scope && percent < 100) {
+        bookmarks.set(key, { id, settings, sentence })
+        if (bookmarks.size > 32) {
+          const oldest = bookmarks.keys().next().value
+          if (oldest) {
+            bookmarks.delete(oldest)
+          }
+        }
+      }
+      previous.controller.abort()
+      active.current = null
+    }
+  }, [key, scope, speech])
+
+  useLayoutEffect(() => {
+    if (recording) {
+      stop()
+      bookmarks.delete(key)
+      return
+    }
+    const saved = bookmarks.get(key)
+    if (!saved || active.current) {
+      return
+    }
+    const message = messages.find((item) => item.id === saved.id && item.role === 'assistant')
+    if (!message) {
+      return
+    }
+    bookmarks.delete(key)
+    start(saved.id, nativeChatMessageCopyText(message), saved.settings, saved.sentence)
+  }, [key, messages, recording, start, stop])
+
+  const toggle = useCallback(
+    (id: string, text: string, options?: NarrationSettings) => {
+      const same = reading?.id === id ? reading : undefined
+      bookmarks.delete(key)
+      stop()
+      if (!options && same && (same.state === 'loading' || same.state === 'playing')) {
+        return
+      }
+      if (options) {
+        selection.current = options
+        void AsyncStorage.setItem(preferencesKey, JSON.stringify(options)).catch(() => {
+          /* Keep the selection in memory. */
+        })
+      }
+      const settings = options ??
+        (same?.state === 'paused' && same.voice
+          ? { voice: same.voice, rate: same.rate }
+          : selection.current) ?? { voice: 'Aiden', rate: 1 }
+      start(id, text, settings, same?.state === 'paused' ? same.progress.start : 0)
+    },
+    [key, reading, start, stop]
   )
 
   const value = useMemo(
@@ -197,22 +286,25 @@ export function MobileNativeChatSpeechButton({ id, text }: { id: string; text: s
     return null
   }
   const reading = speech.reading?.id === id ? speech.reading : null
-  const playing = reading !== null && reading.state !== 'failed'
+  const playing = reading && (reading.state === 'loading' || reading.state === 'playing')
   const currentVoice = reading?.voice
-  const label = playing
-    ? t('chat.message.stopReading', 'Stop reading')
-    : t('chat.message.readAloud', 'Read aloud')
+  const toggle = () => speech.toggle(id, text)
   return (
     <>
-      <MobileMessageActionButton accessibilityLabel={label} onPress={() => speech.toggle(id, text)}>
-        {reading?.state === 'loading' ? (
-          <ActivityIndicator size="small" color={colors.textPrimary} />
-        ) : playing ? (
-          <Square size={17} color={colors.textPrimary} fill={colors.textPrimary} />
-        ) : (
+      {reading && reading.state !== 'failed' ? (
+        <MobileSpeechProgressButton
+          progress={reading.progress}
+          state={reading.state}
+          onPress={toggle}
+        />
+      ) : (
+        <MobileMessageActionButton
+          accessibilityLabel={t('chat.message.readAloud', 'Read aloud')}
+          onPress={toggle}
+        >
           <Volume2 size={19} color={colors.textPrimary} />
-        )}
-      </MobileMessageActionButton>
+        </MobileMessageActionButton>
+      )}
       {playing && currentVoice ? (
         <>
           <MobileMessageActionButton

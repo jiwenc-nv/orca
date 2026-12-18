@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { splitSpeechPassage } from './mobile-native-chat-speech'
+import type { SpeechProgress } from './mobile-speech-progress'
+import { splitForSpeech, type SpeechPassage } from './mobile-native-chat-speech'
 import { playQwen, type QwenVoice } from './mobile-qwen-narration'
 
 import { decodeBase64Bytes } from '../../../transport/base64-byte-codec'
@@ -41,11 +42,13 @@ async function loadPassage(
 /** Return unread passages so the phone can continue if the host or decoder fails. */
 export async function playChatNarration(
   client: RpcClient,
-  passages: string[],
+  passages: SpeechPassage[],
+  progress: SpeechProgress,
   signal: AbortSignal,
   { voice, rate }: NarrationSettings,
-  onStart: (voice: Narrator) => void
-): Promise<string[]> {
+  onStart: (voice: Narrator) => void,
+  onBlocked: () => void
+): Promise<SpeechPassage[]> {
   let index = 0
   let remaining = passages
   let context: AudioContext | undefined
@@ -61,21 +64,36 @@ export async function playChatNarration(
     const audio = new AudioContext()
     context = audio
     signal.addEventListener('abort', close, { once: true })
-    await audio.resume()
+    // Some iPhones require another tap to resume after navigating back.
+    const pendingResume = setTimeout(() => {
+      if (!signal.aborted && audio.state === 'suspended') {
+        onBlocked()
+      }
+    }, 1500)
+    try {
+      await audio.resume()
+    } catch {
+      if (!signal.aborted) {
+        onBlocked()
+      }
+      return []
+    } finally {
+      clearTimeout(pendingResume)
+    }
     const load = (text: string) => loadPassage(client, audio, text, signal).catch(() => null)
     if (signal.aborted || !passages[0]) {
       return []
     }
     if (voice !== 'Kokoro') {
-      const played = await playQwen(client, audio, passages, voice, rate, signal, () =>
+      const played = await playQwen(client, audio, passages, progress, voice, rate, signal, () =>
         onStart(voice)
       )
-      remaining = passages.slice(played).flatMap((passage) => [...splitSpeechPassage(passage)])
+      remaining = passages.slice(played).flatMap((passage) => splitForSpeech(passage, 200))
       if (signal.aborted || !remaining.length) {
         return []
       }
     }
-    let pending = load(remaining[0])
+    let pending = load(remaining[0].text)
     while (!signal.aborted) {
       const buffer = await pending
       if (signal.aborted || !buffer) {
@@ -89,14 +107,20 @@ export async function playChatNarration(
         settlePlayback = resolve
         source.onended = () => resolve()
       })
-      source.start()
+      const passage = remaining[index]
+      const at = audio.currentTime
+      source.start(at)
+      progress.schedule(passage.sentence, () => audio.currentTime, at, buffer.duration / rate)
+      if (passage.last) {
+        progress.seal(passage.sentence)
+      }
       if (index === 0) {
         onStart('Kokoro')
       }
       // Bound prefetch to one passage. A stop never queues the rest of the reply.
       const next = remaining[index + 1]
       if (next) {
-        pending = load(next)
+        pending = load(next.text)
       }
       await ended
       settlePlayback = undefined

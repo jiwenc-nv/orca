@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import type { SpeechPassage } from './mobile-native-chat-speech'
+import type { SpeechProgress } from './mobile-speech-progress'
 import { decodeCanonicalBase64Bytes } from '../../../transport/base64-byte-codec'
 import type { RpcClient } from '../../../transport/rpc-client'
 
@@ -64,7 +66,8 @@ function readPassage(
 export async function playQwen(
   client: RpcClient,
   audio: AudioContext,
-  passages: string[],
+  passages: SpeechPassage[],
+  progress: SpeechProgress,
   voice: QwenVoice,
   rate: number,
   signal: AbortSignal,
@@ -89,6 +92,12 @@ export async function playQwen(
     source.connect(audio.destination)
     const startAt = until > audio.currentTime ? until : audio.currentTime + 0.1
     source.start(startAt)
+    progress.schedule(
+      passages[index].sentence,
+      () => audio.currentTime,
+      startAt,
+      buffer.duration / rate
+    )
     if (!until) {
       onStart()
     }
@@ -100,9 +109,13 @@ export async function playQwen(
   }
   try {
     while (index < passages.length && !signal.aborted) {
-      const ok = await readPassage(client, passages[index], voice, signal, enqueue)
+      const passage = passages[index]
+      const ok = await readPassage(client, passage.text, voice, signal, enqueue)
       if (!ok) {
         break
+      }
+      if (passage.last) {
+        progress.seal(passage.sentence)
       }
       index++
       // Request the next passage with two seconds left, even if synthesis runs far ahead.

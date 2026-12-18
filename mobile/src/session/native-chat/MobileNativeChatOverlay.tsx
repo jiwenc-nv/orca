@@ -402,7 +402,7 @@ export function MobileNativeChatOverlayContent({
     </MobileNativeChatRowOverlaysHost>
   )
   return (
-    <MobileNativeChatSpeechProvider client={imageSource?.client} scope={sendSurfaceId} sessionId={sessionId} recording={micActive || micStarting}>
+    <MobileNativeChatSpeechProvider messages={folded} client={imageSource?.client} scope={sendSurfaceId} sessionId={sessionId} recording={micActive || micStarting}>
     <MobileMarkdownSlackPeopleContext.Provider value={slackPeople}>
       {chat}
       {agySheet.sheet}

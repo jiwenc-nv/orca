@@ -1,3 +1,4 @@
+import { usePlaybackWakeLock } from '../../platform/use-playback-wake-lock'
 import { useEffect, useRef, useState } from 'react'
 import { Text, View } from 'react-native'
 import { MobileLoadErrorState } from '../../components/feedback/MobileStateView'
@@ -41,6 +42,8 @@ export function MobileMediaPlayback({
     streamErrorRef.current = onStreamError
   }, [onStreamError, onStreamFallback])
   const [failure, setFailure] = useState('')
+  const [playing, setPlaying] = useState(false)
+  usePlaybackWakeLock(playing && !failure)
   const isAudio = mimeType.startsWith('audio/')
   // A 1ms media fragment nudges mobile WebViews to paint the first video frame before Play is tapped.
   const playbackSrc =
@@ -101,6 +104,10 @@ export function MobileMediaPlayback({
   const props = {
     ...(playbackSrc ? { src: playbackSrc } : {}),
     controls: true,
+    onPlaying: () => setPlaying(true),
+    onPause: () => setPlaying(false),
+    onEnded: () => setPlaying(false),
+    onEmptied: () => setPlaying(false),
     // The shell drops WebView downloads, so Chromium's Download menu item would do nothing.
     controlsList: 'nodownload',
     preload: 'metadata',
