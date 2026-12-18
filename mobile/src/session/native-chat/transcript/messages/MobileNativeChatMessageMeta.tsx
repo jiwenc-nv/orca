@@ -1,3 +1,4 @@
+import { MobileNativeChatSpeechControls } from '../MobileNativeChatSpeech'
 import { useContext } from 'react'
 import { Pressable, View } from 'react-native'
 import type { NativeChatMessage } from '../../../../../../src/shared/native-chat/native-chat-types'
@@ -42,11 +43,16 @@ export function MobileNativeChatMessageMeta({
     )
   }
   return (
+    <View>
     <View style={styles.metaActions}>
       <MobileNativeChatResponseActions
         message={message}
         copyText={nativeChatMessageCopyText(message)}
       />
+    </View>
+      {message.role === 'assistant' && nativeChatMessageCopyText(message).length > 0 ? (
+        <MobileNativeChatSpeechControls id={message.id} text={nativeChatMessageCopyText(message)} />
+      ) : null}
     </View>
   )
 }

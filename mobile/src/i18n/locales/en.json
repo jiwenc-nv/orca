@@ -4224,7 +4224,7 @@
       "copyMessage": "Copy message",
       "forkFromResponse": "Fork from this response",
       "moreActions": "More actions",
-      "readAloud": "Read aloud",
+      "readAloud": "Listen",
       "stopReading": "Stop reading",
       "resumeReading": "Resume reading",
       "speechRemaining": "{{time}} left",

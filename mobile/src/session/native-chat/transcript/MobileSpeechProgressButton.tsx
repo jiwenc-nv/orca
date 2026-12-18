@@ -1,9 +1,9 @@
 import { Play, Square } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Text, View } from 'react-native'
-import { MobileMessageActionButton } from '../../../components/MobileMessageActionButton'
+import { ActivityIndicator, Pressable, Text, useWindowDimensions, View } from 'react-native'
+import { COMPOSER_CONTROL_SIZE } from '../../../components/composer-input/composer-input-styles'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
-import { colors, radii, spacing, typography } from '../../../theme/mobile-theme'
+import { colors, pressedStyle, radii, spacing, typography } from '../../../theme/mobile-theme'
 import { themedStyleSheet } from '../../../theme/themed-styles'
 import { useMobileColorScheme } from '../../../theme/use-mobile-color-scheme'
 import type { SpeechProgress } from './mobile-speech-progress'
@@ -19,6 +19,7 @@ export function MobileSpeechProgressButton({
 }) {
   useMobileColorScheme()
   const t = useMobileTranslation()
+  const compact = useWindowDimensions().width < 360
   const [position, setPosition] = useState(() => progress.snapshot())
   useEffect(() => {
     setPosition(progress.snapshot())
@@ -34,8 +35,9 @@ export function MobileSpeechProgressButton({
   const paused = state === 'paused'
   const Icon = paused ? Play : Square
   return (
-    <MobileMessageActionButton
-      wide
+    <Pressable
+      style={({ pressed }) => [styles.row, compact && styles.compactRow, pressed && pressedStyle]}
+      accessibilityRole="button"
       accessibilityLabel={
         paused
           ? t('chat.message.resumeReading', 'Resume reading')
@@ -44,23 +46,23 @@ export function MobileSpeechProgressButton({
       accessibilityValue={{ text: `${percent}%, ${left}` }}
       onPress={onPress}
     >
-      <View style={styles.row}>
+      <View style={styles.control}>
         {state === 'loading' ? (
-          <ActivityIndicator size={14} color={colors.textPrimary} />
+          <ActivityIndicator size={16} color={colors.bgBase} />
         ) : (
-          <Icon size={14} color={colors.textPrimary} fill={colors.textPrimary} />
+          <Icon size={14} color={colors.bgBase} fill={colors.bgBase} />
         )}
-        <View style={styles.details}>
-          <View style={styles.labels}>
-            <Text style={styles.percent}>{percent}%</Text>
-            <Text style={styles.time}>{left}</Text>
-          </View>
-          <View style={styles.track}>
-            <View style={[styles.fill, { width: `${percent}%` }]} />
-          </View>
+      </View>
+      <View style={styles.details}>
+        <View style={styles.labels}>
+          <Text style={styles.percent}>{percent}%</Text>
+          <Text style={styles.time}>{compact ? time : left}</Text>
+        </View>
+        <View style={styles.track}>
+          <View style={[styles.fill, { width: `${percent}%` }]} />
         </View>
       </View>
-    </MobileMessageActionButton>
+    </Pressable>
   )
 }
 
@@ -68,15 +70,28 @@ const styles = themedStyleSheet(() => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.xs
+    flex: 1,
+    minHeight: 44,
+    gap: spacing.md,
+    paddingStart: spacing.xs,
+    paddingEnd: spacing.sm
   },
-  details: { minWidth: 92, gap: spacing.xs },
+  compactRow: { gap: spacing.sm, paddingStart: 0, paddingEnd: spacing.xs },
+  control: {
+    width: COMPOSER_CONTROL_SIZE,
+    height: COMPOSER_CONTROL_SIZE,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.pill,
+    backgroundColor: colors.surfaceBright
+  },
+  details: { flex: 1, gap: spacing.xs },
   labels: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.sm
+    flexWrap: 'wrap',
+    columnGap: spacing.xs
   },
   percent: {
     color: colors.textPrimary,
@@ -90,10 +105,10 @@ const styles = themedStyleSheet(() => ({
     fontVariant: ['tabular-nums']
   },
   track: {
-    height: 3,
+    height: spacing.xs,
     borderRadius: radii.pill,
     backgroundColor: colors.inputBorder,
     overflow: 'hidden'
   },
-  fill: { height: 3, borderRadius: radii.pill, backgroundColor: colors.surfaceBright }
+  fill: { height: spacing.xs, borderRadius: radii.pill, backgroundColor: colors.surfaceBright }
 }))

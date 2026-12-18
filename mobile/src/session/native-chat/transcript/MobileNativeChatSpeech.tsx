@@ -11,11 +11,10 @@ import {
   useState,
   type ReactNode
 } from 'react'
-import { Text } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { Volume2 } from 'lucide-react-native'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
-import { MobileMessageActionButton } from '../../../components/MobileMessageActionButton'
-import { colors, typography } from '../../../theme/mobile-theme'
+import { colors, pressedStyle, radii, spacing, typography } from '../../../theme/mobile-theme'
 import { themedStyleSheet } from '../../../theme/themed-styles'
 import { useMobileColorScheme } from '../../../theme/use-mobile-color-scheme'
 import type { RpcClient } from '../../../transport/rpc-client'
@@ -278,7 +277,7 @@ export function MobileNativeChatSpeechProvider({
   return <SpeechContext value={value}>{children}</SpeechContext>
 }
 
-export function MobileNativeChatSpeechButton({ id, text }: { id: string; text: string }) {
+export function MobileNativeChatSpeechControls({ id, text }: { id: string; text: string }) {
   const speech = useContext(SpeechContext)
   useMobileColorScheme()
   const t = useMobileTranslation()
@@ -286,67 +285,94 @@ export function MobileNativeChatSpeechButton({ id, text }: { id: string; text: s
     return null
   }
   const reading = speech.reading?.id === id ? speech.reading : null
-  const playing = reading && (reading.state === 'loading' || reading.state === 'playing')
-  const currentVoice = reading?.voice
   const toggle = () => speech.toggle(id, text)
+  if (!reading || reading.state === 'failed') {
+    const listen = t('chat.message.readAloud', 'Listen')
+    return (
+      <Pressable
+        style={({ pressed }) => [styles.listen, pressed && pressedStyle]}
+        accessibilityRole="button"
+        accessibilityLabel={listen}
+        onPress={toggle}
+      >
+        <Volume2 size={18} color={colors.textSecondary} />
+        {reading ? (
+          <Text style={styles.failure} accessibilityLiveRegion="polite">
+            {t('chat.message.speechFailed', 'Speech unavailable')}
+          </Text>
+        ) : (
+          <Text style={styles.listenLabel}>{listen}</Text>
+        )}
+      </Pressable>
+    )
+  }
+
+  const { voice, rate, state } = reading
   return (
-    <>
-      {reading && reading.state !== 'failed' ? (
-        <MobileSpeechProgressButton
-          progress={reading.progress}
-          state={reading.state}
-          onPress={toggle}
-        />
-      ) : (
-        <MobileMessageActionButton
-          accessibilityLabel={t('chat.message.readAloud', 'Read aloud')}
-          onPress={toggle}
-        >
-          <Volume2 size={19} color={colors.textPrimary} />
-        </MobileMessageActionButton>
-      )}
-      {playing && currentVoice ? (
+    <View style={styles.player}>
+      <MobileSpeechProgressButton progress={reading.progress} state={state} onPress={toggle} />
+      {voice && state !== 'paused' ? (
         <>
-          <MobileMessageActionButton
-            wide
+          <Pressable
+            style={({ pressed }) => [styles.option, pressed && pressedStyle]}
+            accessibilityRole="button"
             accessibilityLabel={t('chat.message.changeVoice', 'Change voice')}
-            accessibilityValue={{ text: reading.voice }}
-            onPress={() =>
-              speech.toggle(id, text, {
-                voice: nextVoice[currentVoice],
-                rate: reading.rate
-              })
-            }
+            accessibilityValue={{ text: voice }}
+            onPress={() => speech.toggle(id, text, { voice: nextVoice[voice], rate })}
           >
-            <Text style={styles.option}>{reading.voice}</Text>
-          </MobileMessageActionButton>
-          <MobileMessageActionButton
-            wide
+            <Text style={styles.optionLabel}>{voice}</Text>
+          </Pressable>
+          <View style={styles.divider} />
+          <Pressable
+            style={({ pressed }) => [styles.option, pressed && pressedStyle]}
+            accessibilityRole="button"
             accessibilityLabel={t('chat.message.changeSpeed', 'Change playback speed')}
-            accessibilityValue={{ text: `${reading.rate}×` }}
+            accessibilityValue={{ text: `${rate}×` }}
             onPress={() =>
               speech.toggle(id, text, {
-                voice: currentVoice,
-                rate: reading.rate === 1 ? 1.15 : reading.rate === 1.15 ? 0.9 : 1
+                voice,
+                rate: rate === 1 ? 1.15 : rate === 1.15 ? 0.9 : 1
               })
             }
           >
-            <Text style={styles.option}>{reading.rate}×</Text>
-          </MobileMessageActionButton>
+            <Text style={styles.optionLabel}>{rate}×</Text>
+          </Pressable>
         </>
-      ) : reading?.state === 'playing' ? (
-        <Text style={styles.option}>{t('chat.message.deviceVoice', 'Device')}</Text>
+      ) : state === 'playing' ? (
+        <Text style={styles.optionLabel}>{t('chat.message.deviceVoice', 'Device')}</Text>
       ) : null}
-      {reading?.state === 'failed' ? (
-        <Text style={styles.failure} accessibilityLiveRegion="polite">
-          {t('chat.message.speechFailed', 'Speech unavailable')}
-        </Text>
-      ) : null}
-    </>
+    </View>
   )
 }
 
 const styles = themedStyleSheet(() => ({
-  option: { color: colors.textPrimary, fontSize: typography.metaSize, fontWeight: '600' },
-  failure: { color: colors.statusRed, fontSize: typography.metaSize }
+  listen: {
+    marginStart: 'auto',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    minHeight: 44,
+    paddingStart: spacing.sm
+  },
+  listenLabel: { color: colors.textSecondary, fontSize: typography.bodySize, fontWeight: '500' },
+  failure: { color: colors.statusRed, fontSize: typography.metaSize },
+  player: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: spacing.sm,
+    borderRadius: radii.surface,
+    backgroundColor: colors.composerSurface,
+    borderColor: colors.composerBorder,
+    borderWidth: 1
+  },
+  option: {
+    minWidth: 44,
+    minHeight: 44,
+    paddingHorizontal: spacing.sm,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  optionLabel: { color: colors.textPrimary, fontSize: typography.bodySize, fontWeight: '600' },
+  divider: { height: spacing.lg, width: 1, backgroundColor: colors.translucentFill }
 }))
