@@ -106,3 +106,7 @@ export const OpenAiSpeechKeySet = lazyZodSchema(() =>
 )
 
 export const ChatNarration = z.object({ text: z.string().trim().min(1).max(200) }).strict()
+
+export const StreamNarration = z.object({ text: z.string().trim().min(1).max(360), voice: z.enum(['Aiden', 'Ryan']) }).strict()
+
+export const CancelNarration = z.object({ requestId: z.string().min(1).max(200) }).strict()

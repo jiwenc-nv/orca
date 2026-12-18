@@ -4226,7 +4226,10 @@
       "moreActions": "More actions",
       "readAloud": "Read aloud",
       "stopReading": "Stop reading",
-      "speechFailed": "Speech unavailable"
+      "speechFailed": "Speech unavailable",
+      "changeVoice": "Change voice",
+      "changeSpeed": "Change playback speed",
+      "deviceVoice": "Device"
     },
     "messageActionsSheet": {
       "title": "Message",

@@ -1039,6 +1039,7 @@ import {
   HostedReviewForBranch
 } from './source-control/hosted-review-params'
 import {
+  CancelNarration,
   ChatNarration,
   DictationChunk,
   DictationHandle,
@@ -1047,7 +1048,8 @@ import {
   OpenAiSpeechKeySet,
   SpeechModelAction,
   SpeechModelDelete,
-  SpeechSetupRead
+  SpeechSetupRead,
+  StreamNarration
 } from './speech/speech-params'
 import {
   RepoAddRemote,
@@ -2494,6 +2496,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'skills.removeInstall': SkillRemoveRequestSchema,
   'skills.share': AgentSkillShareRequestSchema,
   'skills.uploadChunk': SkillUploadChunkRequestSchema,
+  'speech.cancelNarration': CancelNarration,
   'speech.dictation.cancel': DictationHandle,
   'speech.dictation.chunk': DictationChunk,
   'speech.dictation.finish': DictationHandle,
@@ -2503,6 +2506,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'speech.models.download': SpeechModelAction,
   'speech.models.list': SpeechSetupRead,
   'speech.narrate': ChatNarration,
+  'speech.narrateStream': StreamNarration,
   'speech.openAiKey.clear': null,
   'speech.openAiKey.set': OpenAiSpeechKeySet,
   'speech.openAiKey.status': null,

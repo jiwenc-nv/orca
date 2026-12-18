@@ -19,21 +19,32 @@ function spokenText(node: Nodes): string {
   }
 }
 
-// Keep utterances short for mobile engines and prefer a sentence boundary to a mid-phrase pause.
-export function* chatSpeechChunks(markdown: string): Generator<string> {
+export function* chatSpeechChunks(markdown: string, limit = 200): Generator<string> {
   const text = spokenText(parseMobileMarkdownTree(markdown, false))
+    .replace(/(\d)[ \t]*m\/s(?:²|\^2)(?!\w)/gu, '$1 meters per second squared')
+    .replace(/(\d)[ \t]*m\/s\b/gu, '$1 meters per second')
+    .replace(/(\d)[ \t]*Hz\b/gu, '$1 hertz')
+    .replace(/\b(PPO|MLP|RL|MPC|PD)\b/gu, (term) => term.split('').join(' '))
+    .replace(/≈/gu, ' is approximately ')
+    .replace(/≤/gu, ' is less than or equal to ')
+    .replace(/≥/gu, ' is greater than or equal to ')
   for (const block of text.split('\n')) {
-    let rest = block.trim()
-    while (rest.length > 200) {
-      const head = rest.slice(0, 200).replace(/[\uD800-\uDBFF]$/u, '')
-      const sentence = head.match(/^.*(?:[.!?](?=\s)|[。！？])/u)?.[0].length
-      const word = head.lastIndexOf(' ')
-      const end = sentence ?? (word > 0 ? word : head.length)
-      yield rest.slice(0, end)
-      rest = rest.slice(end).trimStart()
-    }
-    if (rest) {
-      yield rest
-    }
+    yield* splitSpeechPassage(block, limit)
+  }
+}
+
+export function* splitSpeechPassage(block: string, limit = 200): Generator<string> {
+  let rest = block.trim()
+  while (rest.length > limit) {
+    const head = rest.slice(0, limit).replace(/[\uD800-\uDBFF]$/u, '')
+    const sentence = head.match(/^.*(?:[.!?](?=\s)|[。！？])/u)?.[0].length
+    const phrase = head.match(/^.*[,;:](?=\s)/u)?.[0].length
+    const word = head.lastIndexOf(' ')
+    const end = sentence ?? phrase ?? (word > 0 ? word : head.length)
+    yield rest.slice(0, end)
+    rest = rest.slice(end).trimStart()
+  }
+  if (rest) {
+    yield rest
   }
 }

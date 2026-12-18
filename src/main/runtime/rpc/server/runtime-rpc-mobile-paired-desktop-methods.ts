@@ -46,6 +46,8 @@ export const PAIRED_DESKTOP_METHODS = [
   'speech.models.download',
   'speech.models.list',
   'speech.narrate',
+  'speech.narrateStream',
+  'speech.cancelNarration',
   // The Mac also forwards it to every open server connection of that phone.
   'runtime.clientCapabilities.update',
   // The Mac republishes host changes it already observes.

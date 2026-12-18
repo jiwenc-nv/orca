@@ -1,6 +1,9 @@
+import { streamQwenNarration } from '../../../../speech/qwen-narration'
 import { narrateChatPassage } from '../../../../speech/chat-narration'
-import { defineMethod } from '../../core'
+import { defineMethod, defineStreamingMethod } from '../../core'
 import {
+  CancelNarration,
+  StreamNarration,
   ChatNarration,
   DictationChunk,
   DictationHandle,
@@ -12,7 +15,45 @@ import {
   SpeechSetupRead
 } from '../../../../../shared/rpc-contract/speech/speech-params'
 
+function narrationKey(connectionId: string | undefined, requestId: string | undefined): string {
+  return `speech:${JSON.stringify([connectionId, requestId])}`
+}
+
 export const SPEECH_METHODS = [
+  defineStreamingMethod({
+    name: 'speech.narrateStream',
+    permission: 'workspace',
+    params: StreamNarration,
+    handler: async (params, { runtime, signal, connectionId, requestId }, emit) => {
+      if (signal?.aborted) {
+        return
+      }
+      const controller = new AbortController()
+      const cancel = () => controller.abort()
+      const registration = runtime.registerOwnedSubscriptionCleanup(
+        narrationKey(connectionId, requestId),
+        cancel,
+        connectionId
+      )
+      signal?.addEventListener('abort', cancel, { once: true })
+      try {
+        await streamQwenNarration(params, controller.signal, (pcm) => emit({ type: 'audio', pcm }))
+        emit({ type: 'end' })
+      } finally {
+        signal?.removeEventListener('abort', cancel)
+        registration.releaseIfCurrent()
+      }
+    }
+  }),
+  defineMethod({
+    name: 'speech.cancelNarration',
+    permission: 'workspace',
+    params: CancelNarration,
+    handler: async ({ requestId }, { runtime, connectionId }) => {
+      runtime.cleanupSubscription(narrationKey(connectionId, requestId))
+      return { cancelled: true }
+    }
+  }),
   defineMethod({
     name: 'speech.narrate',
     permission: 'workspace',
