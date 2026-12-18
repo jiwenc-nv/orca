@@ -1,5 +1,7 @@
+import { narrateChatPassage } from '../../../../speech/chat-narration'
 import { defineMethod } from '../../core'
 import {
+  ChatNarration,
   DictationChunk,
   DictationHandle,
   DictationSetup,
@@ -11,6 +13,12 @@ import {
 } from '../../../../../shared/rpc-contract/speech/speech-params'
 
 export const SPEECH_METHODS = [
+  defineMethod({
+    name: 'speech.narrate',
+    permission: 'workspace',
+    params: ChatNarration,
+    handler: ({ text }, { signal }) => narrateChatPassage(text, signal)
+  }),
   defineMethod({
     name: 'speech.models.list',
     permission: 'workspace',

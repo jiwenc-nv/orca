@@ -104,3 +104,5 @@ export const OpenAiSpeechKeySet = lazyZodSchema(() =>
     apiKey: z.string().trim().min(1).max(OPENAI_SPEECH_KEY_MAX_LENGTH)
   })
 )
+
+export const ChatNarration = z.object({ text: z.string().trim().min(1).max(200) }).strict()

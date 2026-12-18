@@ -8,16 +8,18 @@ import {
   useState,
   type ReactNode
 } from 'react'
-import { Text } from 'react-native'
+import { ActivityIndicator, Text } from 'react-native'
 import { Square, Volume2 } from 'lucide-react-native'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
 import { MobileMessageActionButton } from '../../../components/MobileMessageActionButton'
 import { colors, typography } from '../../../theme/mobile-theme'
 import { themedStyleSheet } from '../../../theme/themed-styles'
 import { useMobileColorScheme } from '../../../theme/use-mobile-color-scheme'
+import type { RpcClient } from '../../../transport/rpc-client'
+import { playChatNarration } from './mobile-chat-narration'
 import { chatSpeechChunks } from './mobile-native-chat-speech'
 
-type Reading = { id: string; failed: boolean }
+type Reading = { id: string; state: 'loading' | 'playing' | 'failed' }
 const SpeechContext = createContext<{
   reading: Reading | null
   toggle: (id: string, text: string) => void
@@ -37,11 +39,13 @@ function localVoice(speech: SpeechSynthesis): SpeechSynthesisVoice | undefined {
 
 // Own playback above virtualized rows so scrolling a reply offscreen doesn't interrupt it.
 export function MobileNativeChatSpeechProvider({
+  client,
   scope,
   sessionId,
   recording,
   children
 }: {
+  client?: RpcClient
   scope: string
   sessionId: string | null
   recording: boolean
@@ -52,14 +56,13 @@ export function MobileNativeChatSpeechProvider({
       ? window.speechSynthesis
       : undefined
   const [reading, setReading] = useState<Reading | null>(null)
-  const active = useRef<SpeechSynthesisUtterance | null>(null)
+  const host = typeof AudioContext !== 'undefined' ? client : undefined
+  const active = useRef<AbortController | null>(null)
 
   const stop = useCallback(() => {
-    if (active.current) {
-      active.current = null
-      speech?.cancel()
-    }
-  }, [speech])
+    active.current?.abort()
+    active.current = null
+  }, [])
 
   useLayoutEffect(() => {
     setReading(null)
@@ -70,49 +73,72 @@ export function MobileNativeChatSpeechProvider({
   const toggle = useCallback(
     (id: string, text: string) => {
       stop()
-      if (!speech || (reading?.id === id && !reading.failed)) {
+      if (reading?.id === id && reading.state !== 'failed') {
         setReading(null)
         return
       }
-      const voice = localVoice(speech)
-      if (!voice) {
-        setReading({ id, failed: true })
-        return
-      }
-      const chunks = chatSpeechChunks(text)
-      setReading({ id, failed: false })
-      const next = () => {
-        const chunk = chunks.next()
-        if (chunk.done) {
-          active.current = null
-          setReading(null)
+      const passages = [...chatSpeechChunks(text)]
+      const controller = new AbortController()
+      const { signal } = controller
+      active.current = controller
+      const finish = (failed: boolean) => {
+        if (signal.aborted) {
           return
         }
-        const utterance = new SpeechSynthesisUtterance(chunk.value)
-        active.current = utterance
-        utterance.voice = voice
-        utterance.lang = voice.lang
-        utterance.onend = () => {
-          if (active.current === utterance) {
-            next()
-          }
-        }
-        utterance.onerror = () => {
-          if (active.current === utterance) {
-            active.current = null
-            setReading({ id, failed: true })
-          }
-        }
-        speech.speak(utterance)
+        active.current = null
+        setReading(failed ? { id, state: 'failed' } : null)
       }
-      next()
+      const playing = () => setReading({ id, state: 'playing' })
+      const continueOnDevice = (index: number) => {
+        if (signal.aborted) {
+          return
+        }
+        if (index >= passages.length) {
+          finish(false)
+          return
+        }
+        const voice = speech && localVoice(speech)
+        if (!speech || !voice) {
+          finish(true)
+          return
+        }
+        signal.addEventListener('abort', () => speech.cancel(), { once: true })
+        playing()
+        const next = () => {
+          if (signal.aborted) {
+            return
+          }
+          const chunk = passages[index++]
+          if (!chunk) {
+            finish(false)
+            return
+          }
+          const utterance = new SpeechSynthesisUtterance(chunk)
+          utterance.voice = voice
+          utterance.lang = voice.lang
+          utterance.onend = next
+          utterance.onerror = () => finish(true)
+          speech.speak(utterance)
+        }
+        next()
+      }
+      if (
+        host &&
+        /[a-z]/i.test(text) &&
+        !/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(text)
+      ) {
+        setReading({ id, state: 'loading' })
+        void playChatNarration(host, passages, signal, playing).then(continueOnDevice)
+      } else {
+        continueOnDevice(0)
+      }
     },
-    [reading, speech, stop]
+    [reading, speech, host, stop]
   )
 
   const value = useMemo(
-    () => (speech && !recording ? { reading, toggle } : null),
-    [speech, recording, reading, toggle]
+    () => ((speech || host) && !recording ? { reading, toggle } : null),
+    [speech, host, recording, reading, toggle]
   )
   return <SpeechContext value={value}>{children}</SpeechContext>
 }
@@ -125,20 +151,22 @@ export function MobileNativeChatSpeechButton({ id, text }: { id: string; text: s
     return null
   }
   const reading = speech.reading?.id === id ? speech.reading : null
-  const playing = reading !== null && !reading.failed
+  const playing = reading !== null && reading.state !== 'failed'
   const label = playing
     ? t('chat.message.stopReading', 'Stop reading')
     : t('chat.message.readAloud', 'Read aloud')
   return (
     <>
       <MobileMessageActionButton accessibilityLabel={label} onPress={() => speech.toggle(id, text)}>
-        {playing ? (
+        {reading?.state === 'loading' ? (
+          <ActivityIndicator size="small" color={colors.textPrimary} />
+        ) : playing ? (
           <Square size={17} color={colors.textPrimary} fill={colors.textPrimary} />
         ) : (
           <Volume2 size={19} color={colors.textPrimary} />
         )}
       </MobileMessageActionButton>
-      {reading?.failed ? (
+      {reading?.state === 'failed' ? (
         <Text style={styles.failure} accessibilityLiveRegion="polite">
           {t('chat.message.speechFailed', 'Speech unavailable')}
         </Text>

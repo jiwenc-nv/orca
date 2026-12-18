@@ -1039,6 +1039,7 @@ import {
   HostedReviewForBranch
 } from './source-control/hosted-review-params'
 import {
+  ChatNarration,
   DictationChunk,
   DictationHandle,
   DictationSetup,
@@ -2501,6 +2502,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'speech.models.delete': SpeechModelDelete,
   'speech.models.download': SpeechModelAction,
   'speech.models.list': SpeechSetupRead,
+  'speech.narrate': ChatNarration,
   'speech.openAiKey.clear': null,
   'speech.openAiKey.set': OpenAiSpeechKeySet,
   'speech.openAiKey.status': null,
