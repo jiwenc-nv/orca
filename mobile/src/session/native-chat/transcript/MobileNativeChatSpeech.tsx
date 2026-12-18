@@ -8,10 +8,11 @@ import {
   useState,
   type ReactNode
 } from 'react'
-import { Pressable, Text } from 'react-native'
+import { Text } from 'react-native'
 import { Square, Volume2 } from 'lucide-react-native'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
-import { colors, radii, spacing, typography } from '../../../theme/mobile-theme'
+import { MobileMessageActionButton } from '../../../components/MobileMessageActionButton'
+import { colors, typography } from '../../../theme/mobile-theme'
 import { themedStyleSheet } from '../../../theme/themed-styles'
 import { useMobileColorScheme } from '../../../theme/use-mobile-color-scheme'
 import { chatSpeechChunks } from './mobile-native-chat-speech'
@@ -130,19 +131,13 @@ export function MobileNativeChatSpeechButton({ id, text }: { id: string; text: s
     : t('chat.message.readAloud', 'Read aloud')
   return (
     <>
-      <Pressable
-        style={({ pressed }) => [styles.button, pressed && styles.pressed]}
-        hitSlop={8}
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        onPress={() => speech.toggle(id, text)}
-      >
+      <MobileMessageActionButton accessibilityLabel={label} onPress={() => speech.toggle(id, text)}>
         {playing ? (
-          <Square size={14} color={colors.textPrimary} fill={colors.textPrimary} />
+          <Square size={17} color={colors.textPrimary} fill={colors.textPrimary} />
         ) : (
-          <Volume2 size={16} color={colors.textMuted} />
+          <Volume2 size={19} color={colors.textPrimary} />
         )}
-      </Pressable>
+      </MobileMessageActionButton>
       {reading?.failed ? (
         <Text style={styles.failure} accessibilityLiveRegion="polite">
           {t('chat.message.speechFailed', 'Speech unavailable')}
@@ -153,14 +148,5 @@ export function MobileNativeChatSpeechButton({ id, text }: { id: string; text: s
 }
 
 const styles = themedStyleSheet(() => ({
-  button: {
-    width: 32,
-    height: 24,
-    marginLeft: spacing.xs,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.control
-  },
-  pressed: { backgroundColor: colors.bgRaised },
   failure: { color: colors.statusRed, fontSize: typography.metaSize }
 }))
