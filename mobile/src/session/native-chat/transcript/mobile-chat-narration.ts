@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import type { SpeechProgress } from './mobile-speech-progress'
 import { splitForSpeech, type SpeechPassage } from './mobile-native-chat-speech'
 import { playQwen, type QwenVoice } from './mobile-qwen-narration'

@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import type { SpeechPassage } from './mobile-native-chat-speech'
 import type { SpeechProgress } from './mobile-speech-progress'
 import { decodeCanonicalBase64Bytes } from '../../../transport/encryption/base64-byte-codec'
