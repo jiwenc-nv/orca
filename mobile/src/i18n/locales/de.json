@@ -475,7 +475,10 @@
     "message": {
       "copyMessage": "Nachricht kopieren",
       "forkFromResponse": "Ab dieser Antwort abzweigen",
-      "moreActions": "Weitere Aktionen"
+      "moreActions": "Weitere Aktionen",
+      "readAloud": "Vorlesen",
+      "speechFailed": "Sprachausgabe nicht verfügbar",
+      "stopReading": "Vorlesen stoppen"
     },
     "messageActionsSheet": {
       "copyAndStartNewChat": "Kopieren & neuer Chat",

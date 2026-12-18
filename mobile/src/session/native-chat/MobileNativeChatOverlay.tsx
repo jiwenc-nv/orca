@@ -1,3 +1,4 @@
+import { MobileNativeChatSpeechProvider } from './transcript/MobileNativeChatSpeech'
 import type { ChatAccountSignIn } from '../../accounts/sign-in/use-chat-account-sign-in'
 import { slackPeopleOf } from '../../../../src/shared/connectors/slack-mention-tokens'
 import { MobileQueuedMessageComposerContext } from './input/queued-messages/mobile-queued-message-composer-context'
@@ -401,10 +402,12 @@ export function MobileNativeChatOverlayContent({
     </MobileNativeChatRowOverlaysHost>
   )
   return (
+    <MobileNativeChatSpeechProvider scope={sendSurfaceId} sessionId={sessionId} recording={micActive || micStarting}>
     <MobileMarkdownSlackPeopleContext.Provider value={slackPeople}>
       {chat}
       {agySheet.sheet}
     </MobileMarkdownSlackPeopleContext.Provider>
+    </MobileNativeChatSpeechProvider>
   )
 }
 

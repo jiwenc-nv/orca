@@ -475,7 +475,10 @@
     "message": {
       "copyMessage": "Mesajı kopyala",
       "forkFromResponse": "Bu yanıttan çatalla",
-      "moreActions": "Diğer işlemler"
+      "moreActions": "Diğer işlemler",
+      "readAloud": "Sesli oku",
+      "speechFailed": "Ses kullanılamıyor",
+      "stopReading": "Okumayı durdur"
     },
     "messageActionsSheet": {
       "copyAndStartNewChat": "Kopyala, yeni sohbet aç",

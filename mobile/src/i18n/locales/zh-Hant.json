@@ -475,7 +475,10 @@
     "message": {
       "copyMessage": "複製訊息",
       "forkFromResponse": "從此回覆建立分支",
-      "moreActions": "更多操作"
+      "moreActions": "更多操作",
+      "readAloud": "朗讀",
+      "speechFailed": "無法朗讀",
+      "stopReading": "停止朗讀"
     },
     "messageActionsSheet": {
       "copyAndStartNewChat": "複製並開啟新聊天",

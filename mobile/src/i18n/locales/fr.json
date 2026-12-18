@@ -483,7 +483,10 @@
     "message": {
       "copyMessage": "Copier le message",
       "forkFromResponse": "Créer une branche à partir de cette réponse",
-      "moreActions": "Plus d’actions"
+      "moreActions": "Plus d’actions",
+      "readAloud": "Lire à voix haute",
+      "speechFailed": "Voix indisponible",
+      "stopReading": "Arrêter la lecture"
     },
     "messageActionsSheet": {
       "copyAndStartNewChat": "Copier et créer un chat",

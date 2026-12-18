@@ -475,7 +475,10 @@
     "message": {
       "copyMessage": "メッセージをコピーする",
       "forkFromResponse": "この応答から分岐",
-      "moreActions": "その他の操作"
+      "moreActions": "その他の操作",
+      "readAloud": "読み上げる",
+      "speechFailed": "読み上げできません",
+      "stopReading": "読み上げを停止"
     },
     "messageActionsSheet": {
       "copyAndStartNewChat": "コピーして新規チャット",

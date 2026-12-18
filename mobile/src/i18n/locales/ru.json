@@ -491,7 +491,10 @@
     "message": {
       "copyMessage": "Копировать сообщение",
       "forkFromResponse": "Создать ответвление от этого ответа",
-      "moreActions": "Другие действия"
+      "moreActions": "Другие действия",
+      "readAloud": "Прочитать вслух",
+      "speechFailed": "Озвучка недоступна",
+      "stopReading": "Остановить чтение"
     },
     "messageActionsSheet": {
       "copyAndStartNewChat": "Копировать в новый чат",
